@@ -1,0 +1,130 @@
+{
+  "memberships": [
+    {
+      "user_id": 5,
+      "user_name": "Chị Tư",
+      "group_id": 107,
+      "slot_k": 1,
+      "agreement_version": "v1.0-2026-12",
+      "joined_at": "2026-10-25T08:00:00",
+      "status": "active"
+    },
+    {
+      "user_id": 1,
+      "user_name": "Lan",
+      "group_id": 107,
+      "slot_k": 2,
+      "agreement_version": "v1.0-2026-12",
+      "joined_at": "2026-10-25T08:01:00",
+      "status": "active"
+    },
+    {
+      "user_id": 99,
+      "user_name": "Hùng (Demo)",
+      "group_id": 107,
+      "slot_k": 3,
+      "agreement_version": "v1.0-2026-12",
+      "joined_at": "2026-10-25T08:02:00",
+      "status": "active"
+    },
+    {
+      "user_id": 96,
+      "user_name": "Bình (Demo)",
+      "group_id": 107,
+      "slot_k": 4,
+      "agreement_version": "v1.0-2026-12",
+      "joined_at": "2026-10-25T08:03:00",
+      "status": "active"
+    },
+    {
+      "user_id": 97,
+      "user_name": "Cúc (Demo)",
+      "group_id": 107,
+      "slot_k": 5,
+      "agreement_version": "v1.0-2026-12",
+      "joined_at": "2026-10-25T08:04:00",
+      "status": "active"
+    },
+    {
+      "user_id": 98,
+      "user_name": "Dũng (Demo)",
+      "group_id": 107,
+      "slot_k": 6,
+      "agreement_version": "v1.0-2026-12",
+      "joined_at": "2026-10-25T08:05:00",
+      "status": "active"
+    }
+  ],
+  "entries": [
+    {
+      "group_id": 107,
+      "period": 1,
+      "user_id": 5,
+      "user_name": "Chị Tư",
+      "type": "contribute",
+      "amount": 500000,
+      "date": "2026-11-01",
+      "note": "Góp đúng hạn kỳ 1"
+    },
+    {
+      "group_id": 107,
+      "period": 1,
+      "user_id": 1,
+      "user_name": "Lan",
+      "type": "contribute",
+      "amount": 500000,
+      "date": "2026-11-01",
+      "note": "Góp đúng hạn kỳ 1"
+    },
+    {
+      "group_id": 107,
+      "period": 1,
+      "user_id": 99,
+      "user_name": "Hùng (Demo)",
+      "type": "contribute",
+      "amount": 500000,
+      "date": "2026-11-01",
+      "note": "Góp đúng hạn kỳ 1"
+    },
+    {
+      "group_id": 107,
+      "period": 1,
+      "user_id": 96,
+      "user_name": "Bình (Demo)",
+      "type": "contribute",
+      "amount": 500000,
+      "date": "2026-11-01",
+      "note": "Góp đúng hạn kỳ 1"
+    },
+    {
+      "group_id": 107,
+      "period": 1,
+      "user_id": 97,
+      "user_name": "Cúc (Demo)",
+      "type": "contribute",
+      "amount": 500000,
+      "date": "2026-11-01",
+      "note": "Góp đúng hạn kỳ 1"
+    },
+    {
+      "group_id": 107,
+      "period": 1,
+      "user_id": 98,
+      "user_name": "Dũng (Demo)",
+      "type": "contribute",
+      "amount": 500000,
+      "date": "2026-11-01",
+      "note": "Góp đúng hạn kỳ 1"
+    },
+    {
+      "group_id": 107,
+      "period": 1,
+      "user_id": 5,
+      "user_name": "Chị Tư",
+      "type": "payout",
+      "amount": 3000000,
+      "date": "2026-11-02",
+      "note": "Chủ hụi nhận bát kỳ 1 theo thỏa thuận mặc định (L4)"
+    }
+  ]
+}

@@ -1,0 +1,678 @@
+[
+  {
+    "user_id": 1,
+    "segment": "Tích lũy ổn định",
+    "recommendations": [
+      {
+        "group": {
+          "group_id": 101,
+          "name": "Hụi Tiết Kiệm Nhỏ 200k",
+          "contribution": 200000,
+          "n_slots": 6,
+          "period_m": 1.0,
+          "duration_m": 6.0,
+          "pot": 1200000,
+          "ead": 1000000,
+          "filled": 3,
+          "status": "open",
+          "organizer_id": 90,
+          "organizer_name": "Cô Ba (Demo)",
+          "organizer_score": 78,
+          "t_raw": 16.2,
+          "threshold": 35,
+          "can_list": true,
+          "notify_required": true,
+          "notify_reasons": [
+            "Chủ hụi đang tổ chức 2 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+          ],
+          "eligibility": {
+            "user_id": 1,
+            "group_id": 101,
+            "slot": null,
+            "status": "ELIGIBLE",
+            "reasons": [],
+            "reason_messages_vi": [
+              "Đủ điều kiện tham gia dây hụi này."
+            ],
+            "score": 82,
+            "threshold": 35,
+            "gap": 0,
+            "eligible_late_slots": [
+              4,
+              5,
+              6
+            ]
+          }
+        },
+        "fit_score": 0.95,
+        "reasons_vi": [
+          "Biên an toàn tốt: điểm của bạn dư 47 điểm so với ngưỡng 35.",
+          "Phù hợp phân khúc 'Tích lũy ổn định' và gánh nặng trong mức an toàn 30%."
+        ]
+      },
+      {
+        "group": {
+          "group_id": 102,
+          "name": "Hụi Tích Lũy 500k · 12 Kỳ",
+          "contribution": 500000,
+          "n_slots": 12,
+          "period_m": 1.0,
+          "duration_m": 12.0,
+          "pot": 6000000,
+          "ead": 5500000,
+          "filled": 7,
+          "status": "open",
+          "organizer_id": 90,
+          "organizer_name": "Cô Ba (Demo)",
+          "organizer_score": 78,
+          "t_raw": 50.0,
+          "threshold": 50,
+          "can_list": true,
+          "notify_required": true,
+          "notify_reasons": [
+            "Chủ hụi đang tổ chức 2 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+          ],
+          "eligibility": {
+            "user_id": 1,
+            "group_id": 102,
+            "slot": null,
+            "status": "ELIGIBLE",
+            "reasons": [],
+            "reason_messages_vi": [
+              "Đủ điều kiện tham gia dây hụi này."
+            ],
+            "score": 82,
+            "threshold": 50,
+            "gap": 0,
+            "eligible_late_slots": [
+              8,
+              9,
+              10,
+              11,
+              12
+            ]
+          }
+        },
+        "fit_score": 0.88,
+        "reasons_vi": [
+          "Biên an toàn tốt: điểm của bạn dư 32 điểm so với ngưỡng 50.",
+          "Phù hợp phân khúc 'Tích lũy ổn định' và gánh nặng trong mức an toàn 30%."
+        ]
+      },
+      {
+        "group": {
+          "group_id": 103,
+          "name": "Hụi Văn Phòng 1 Triệu · 12 Kỳ",
+          "contribution": 1000000,
+          "n_slots": 12,
+          "period_m": 1.0,
+          "duration_m": 12.0,
+          "pot": 12000000,
+          "ead": 11000000,
+          "filled": 5,
+          "status": "open",
+          "organizer_id": 5,
+          "organizer_name": "Chị Tư",
+          "organizer_score": 91,
+          "t_raw": 60.7,
+          "threshold": 61,
+          "can_list": true,
+          "notify_required": true,
+          "notify_reasons": [
+            "Chủ hụi đang tổ chức 5 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+          ],
+          "eligibility": {
+            "user_id": 1,
+            "group_id": 103,
+            "slot": null,
+            "status": "ELIGIBLE",
+            "reasons": [],
+            "reason_messages_vi": [
+              "Đủ điều kiện tham gia dây hụi này."
+            ],
+            "score": 82,
+            "threshold": 61,
+            "gap": 0,
+            "eligible_late_slots": [
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12
+            ]
+          }
+        },
+        "fit_score": 0.82,
+        "reasons_vi": [
+          "Biên an toàn tốt: điểm của bạn dư 21 điểm so với ngưỡng 61.",
+          "Phù hợp phân khúc 'Tích lũy ổn định' và gánh nặng trong mức an toàn 30%."
+        ]
+      },
+      {
+        "group": {
+          "group_id": 104,
+          "name": "Hụi Kinh Doanh 2 Triệu · 12 Kỳ (Chị Tư)",
+          "contribution": 2000000,
+          "n_slots": 12,
+          "period_m": 1.0,
+          "duration_m": 12.0,
+          "pot": 24000000,
+          "ead": 22000000,
+          "filled": 3,
+          "status": "open",
+          "organizer_id": 5,
+          "organizer_name": "Chị Tư",
+          "organizer_score": 91,
+          "t_raw": 71.04,
+          "threshold": 71,
+          "can_list": true,
+          "notify_required": true,
+          "notify_reasons": [
+            "Chủ hụi đang tổ chức 5 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+          ],
+          "eligibility": {
+            "user_id": 1,
+            "group_id": 104,
+            "slot": null,
+            "status": "ELIGIBLE",
+            "reasons": [],
+            "reason_messages_vi": [
+              "Đủ điều kiện tham gia dây hụi này."
+            ],
+            "score": 82,
+            "threshold": 71,
+            "gap": 0,
+            "eligible_late_slots": [
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12
+            ]
+          }
+        },
+        "fit_score": 0.78,
+        "reasons_vi": [
+          "Biên an toàn tốt: điểm của bạn dư 11 điểm so với ngưỡng 71.",
+          "Phù hợp phân khúc 'Tích lũy ổn định' và gánh nặng trong mức an toàn 30%."
+        ]
+      }
+    ],
+    "near_miss": []
+  },
+  {
+    "user_id": 2,
+    "segment": "Xoay vòng vốn ngắn hạn",
+    "recommendations": [
+      {
+        "group": {
+          "group_id": 101,
+          "name": "Hụi Tiết Kiệm Nhỏ 200k",
+          "contribution": 200000,
+          "n_slots": 6,
+          "period_m": 1.0,
+          "duration_m": 6.0,
+          "pot": 1200000,
+          "ead": 1000000,
+          "filled": 3,
+          "status": "open",
+          "organizer_id": 90,
+          "organizer_name": "Cô Ba (Demo)",
+          "organizer_score": 78,
+          "t_raw": 16.2,
+          "threshold": 35,
+          "can_list": true,
+          "notify_required": true,
+          "notify_reasons": [
+            "Chủ hụi đang tổ chức 2 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+          ],
+          "eligibility": {
+            "user_id": 2,
+            "group_id": 101,
+            "slot": null,
+            "status": "ELIGIBLE",
+            "reasons": [],
+            "reason_messages_vi": [
+              "Đủ điều kiện tham gia dây hụi này."
+            ],
+            "score": 67,
+            "threshold": 35,
+            "gap": 0,
+            "eligible_late_slots": [
+              4,
+              5,
+              6
+            ]
+          }
+        },
+        "fit_score": 0.88,
+        "reasons_vi": [
+          "Biên an toàn tốt: điểm của bạn dư 32 điểm so với ngưỡng 35.",
+          "Phù hợp phân khúc 'Xoay vòng vốn ngắn hạn' và gánh nặng trong mức an toàn 30%."
+        ]
+      },
+      {
+        "group": {
+          "group_id": 102,
+          "name": "Hụi Tích Lũy 500k · 12 Kỳ",
+          "contribution": 500000,
+          "n_slots": 12,
+          "period_m": 1.0,
+          "duration_m": 12.0,
+          "pot": 6000000,
+          "ead": 5500000,
+          "filled": 7,
+          "status": "open",
+          "organizer_id": 90,
+          "organizer_name": "Cô Ba (Demo)",
+          "organizer_score": 78,
+          "t_raw": 50.0,
+          "threshold": 50,
+          "can_list": true,
+          "notify_required": true,
+          "notify_reasons": [
+            "Chủ hụi đang tổ chức 2 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+          ],
+          "eligibility": {
+            "user_id": 2,
+            "group_id": 102,
+            "slot": null,
+            "status": "ELIGIBLE",
+            "reasons": [],
+            "reason_messages_vi": [
+              "Đủ điều kiện tham gia dây hụi này."
+            ],
+            "score": 67,
+            "threshold": 50,
+            "gap": 0,
+            "eligible_late_slots": [
+              8,
+              9,
+              10,
+              11,
+              12
+            ]
+          }
+        },
+        "fit_score": 0.8,
+        "reasons_vi": [
+          "Biên an toàn tốt: điểm của bạn dư 17 điểm so với ngưỡng 50.",
+          "Phù hợp phân khúc 'Xoay vòng vốn ngắn hạn' và gánh nặng trong mức an toàn 30%."
+        ]
+      },
+      {
+        "group": {
+          "group_id": 103,
+          "name": "Hụi Văn Phòng 1 Triệu · 12 Kỳ",
+          "contribution": 1000000,
+          "n_slots": 12,
+          "period_m": 1.0,
+          "duration_m": 12.0,
+          "pot": 12000000,
+          "ead": 11000000,
+          "filled": 5,
+          "status": "open",
+          "organizer_id": 5,
+          "organizer_name": "Chị Tư",
+          "organizer_score": 91,
+          "t_raw": 60.7,
+          "threshold": 61,
+          "can_list": true,
+          "notify_required": true,
+          "notify_reasons": [
+            "Chủ hụi đang tổ chức 5 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+          ],
+          "eligibility": {
+            "user_id": 2,
+            "group_id": 103,
+            "slot": null,
+            "status": "ELIGIBLE",
+            "reasons": [],
+            "reason_messages_vi": [
+              "Đủ điều kiện tham gia dây hụi này."
+            ],
+            "score": 67,
+            "threshold": 61,
+            "gap": 0,
+            "eligible_late_slots": [
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12
+            ]
+          }
+        },
+        "fit_score": 0.75,
+        "reasons_vi": [
+          "Biên an toàn tốt: điểm của bạn dư 6 điểm so với ngưỡng 61.",
+          "Phù hợp phân khúc 'Xoay vòng vốn ngắn hạn' và gánh nặng trong mức an toàn 30%."
+        ]
+      }
+    ],
+    "near_miss": [
+      {
+        "group": {
+          "group_id": 104,
+          "name": "Hụi Kinh Doanh 2 Triệu · 12 Kỳ (Chị Tư)",
+          "contribution": 2000000,
+          "n_slots": 12,
+          "period_m": 1.0,
+          "duration_m": 12.0,
+          "pot": 24000000,
+          "ead": 22000000,
+          "filled": 3,
+          "status": "open",
+          "organizer_id": 5,
+          "organizer_name": "Chị Tư",
+          "organizer_score": 91,
+          "t_raw": 71.04,
+          "threshold": 71,
+          "can_list": true,
+          "notify_required": true,
+          "notify_reasons": [
+            "Chủ hụi đang tổ chức 5 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+          ],
+          "eligibility": {
+            "user_id": 2,
+            "group_id": 104,
+            "slot": null,
+            "status": "NOT_ELIGIBLE",
+            "reasons": [
+              "SCORE_BELOW"
+            ],
+            "reason_messages_vi": [
+              "Còn thiếu 4 điểm để đạt ngưỡng 71. Bạn vẫn đủ điều kiện nếu chọn nhận từ kỳ 4 trở đi."
+            ],
+            "score": 67,
+            "threshold": 71,
+            "gap": 4,
+            "eligible_late_slots": [
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12
+            ]
+          }
+        },
+        "gap": 4,
+        "earliest_eligible_slot": 4,
+        "earliest_eligible_threshold": 66,
+        "tip_vi": "Còn thiếu 4 điểm ở kỳ 1; có thể vào ngay nếu chọn nhận từ kỳ 4 (ngưỡng 66)."
+      }
+    ]
+  },
+  {
+    "user_id": 3,
+    "segment": "Người mới thận trọng",
+    "recommendations": [
+      {
+        "group": {
+          "group_id": 101,
+          "name": "Hụi Tiết Kiệm Nhỏ 200k",
+          "contribution": 200000,
+          "n_slots": 6,
+          "period_m": 1.0,
+          "duration_m": 6.0,
+          "pot": 1200000,
+          "ead": 1000000,
+          "filled": 3,
+          "status": "open",
+          "organizer_id": 90,
+          "organizer_name": "Cô Ba (Demo)",
+          "organizer_score": 78,
+          "t_raw": 16.2,
+          "threshold": 35,
+          "can_list": true,
+          "notify_required": true,
+          "notify_reasons": [
+            "Chủ hụi đang tổ chức 2 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+          ],
+          "eligibility": {
+            "user_id": 3,
+            "group_id": 101,
+            "slot": null,
+            "status": "ELIGIBLE",
+            "reasons": [],
+            "reason_messages_vi": [
+              "Đủ điều kiện tham gia dây hụi này."
+            ],
+            "score": 62,
+            "threshold": 35,
+            "gap": 0,
+            "eligible_late_slots": [
+              4,
+              5,
+              6
+            ]
+          }
+        },
+        "fit_score": 0.85,
+        "reasons_vi": [
+          "Biên an toàn tốt: điểm của bạn dư 27 điểm so với ngưỡng 35.",
+          "Phù hợp phân khúc 'Người mới thận trọng' và gánh nặng trong mức an toàn 30%."
+        ]
+      },
+      {
+        "group": {
+          "group_id": 102,
+          "name": "Hụi Tích Lũy 500k · 12 Kỳ",
+          "contribution": 500000,
+          "n_slots": 12,
+          "period_m": 1.0,
+          "duration_m": 12.0,
+          "pot": 6000000,
+          "ead": 5500000,
+          "filled": 7,
+          "status": "open",
+          "organizer_id": 90,
+          "organizer_name": "Cô Ba (Demo)",
+          "organizer_score": 78,
+          "t_raw": 50.0,
+          "threshold": 50,
+          "can_list": true,
+          "notify_required": true,
+          "notify_reasons": [
+            "Chủ hụi đang tổ chức 2 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+          ],
+          "eligibility": {
+            "user_id": 3,
+            "group_id": 102,
+            "slot": null,
+            "status": "ELIGIBLE",
+            "reasons": [],
+            "reason_messages_vi": [
+              "Đủ điều kiện tham gia dây hụi này."
+            ],
+            "score": 62,
+            "threshold": 50,
+            "gap": 0,
+            "eligible_late_slots": [
+              8,
+              9,
+              10,
+              11,
+              12
+            ]
+          }
+        },
+        "fit_score": 0.78,
+        "reasons_vi": [
+          "Biên an toàn tốt: điểm của bạn dư 12 điểm so với ngưỡng 50.",
+          "Phù hợp phân khúc 'Người mới thận trọng' và gánh nặng trong mức an toàn 30%."
+        ]
+      }
+    ],
+    "near_miss": []
+  },
+  {
+    "user_id": 4,
+    "segment": "Tích lũy nhỏ",
+    "recommendations": [
+      {
+        "group": {
+          "group_id": 101,
+          "name": "Hụi Tiết Kiệm Nhỏ 200k",
+          "contribution": 200000,
+          "n_slots": 6,
+          "period_m": 1.0,
+          "duration_m": 6.0,
+          "pot": 1200000,
+          "ead": 1000000,
+          "filled": 3,
+          "status": "open",
+          "organizer_id": 90,
+          "organizer_name": "Cô Ba (Demo)",
+          "organizer_score": 78,
+          "t_raw": 16.2,
+          "threshold": 35,
+          "can_list": true,
+          "notify_required": true,
+          "notify_reasons": [
+            "Chủ hụi đang tổ chức 2 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+          ],
+          "eligibility": {
+            "user_id": 4,
+            "group_id": 101,
+            "slot": null,
+            "status": "ELIGIBLE",
+            "reasons": [],
+            "reason_messages_vi": [
+              "Đủ điều kiện tham gia dây hụi này."
+            ],
+            "score": 74,
+            "threshold": 35,
+            "gap": 0,
+            "eligible_late_slots": [
+              4,
+              5,
+              6
+            ]
+          }
+        },
+        "fit_score": 0.92,
+        "reasons_vi": [
+          "Biên an toàn tốt: điểm của bạn dư 39 điểm so với ngưỡng 35.",
+          "Phù hợp phân khúc 'Tích lũy nhỏ' và gánh nặng trong mức an toàn 30%."
+        ]
+      }
+    ],
+    "near_miss": []
+  },
+  {
+    "user_id": 5,
+    "segment": "Chủ hụi chuyên nghiệp",
+    "recommendations": [
+      {
+        "group": {
+          "group_id": 101,
+          "name": "Hụi Tiết Kiệm Nhỏ 200k",
+          "contribution": 200000,
+          "n_slots": 6,
+          "period_m": 1.0,
+          "duration_m": 6.0,
+          "pot": 1200000,
+          "ead": 1000000,
+          "filled": 3,
+          "status": "open",
+          "organizer_id": 90,
+          "organizer_name": "Cô Ba (Demo)",
+          "organizer_score": 78,
+          "t_raw": 16.2,
+          "threshold": 35,
+          "can_list": true,
+          "notify_required": true,
+          "notify_reasons": [
+            "Chủ hụi đang tổ chức 2 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+          ],
+          "eligibility": {
+            "user_id": 5,
+            "group_id": 101,
+            "slot": null,
+            "status": "ELIGIBLE",
+            "reasons": [],
+            "reason_messages_vi": [
+              "Đủ điều kiện tham gia dây hụi này."
+            ],
+            "score": 91,
+            "threshold": 35,
+            "gap": 0,
+            "eligible_late_slots": [
+              4,
+              5,
+              6
+            ]
+          }
+        },
+        "fit_score": 0.98,
+        "reasons_vi": [
+          "Biên an toàn tốt: điểm của bạn dư 56 điểm so với ngưỡng 35.",
+          "Phù hợp phân khúc 'Chủ hụi chuyên nghiệp' và gánh nặng trong mức an toàn 30%."
+        ]
+      },
+      {
+        "group": {
+          "group_id": 102,
+          "name": "Hụi Tích Lũy 500k · 12 Kỳ",
+          "contribution": 500000,
+          "n_slots": 12,
+          "period_m": 1.0,
+          "duration_m": 12.0,
+          "pot": 6000000,
+          "ead": 5500000,
+          "filled": 7,
+          "status": "open",
+          "organizer_id": 90,
+          "organizer_name": "Cô Ba (Demo)",
+          "organizer_score": 78,
+          "t_raw": 50.0,
+          "threshold": 50,
+          "can_list": true,
+          "notify_required": true,
+          "notify_reasons": [
+            "Chủ hụi đang tổ chức 2 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+          ],
+          "eligibility": {
+            "user_id": 5,
+            "group_id": 102,
+            "slot": null,
+            "status": "ELIGIBLE",
+            "reasons": [],
+            "reason_messages_vi": [
+              "Đủ điều kiện tham gia dây hụi này."
+            ],
+            "score": 91,
+            "threshold": 50,
+            "gap": 0,
+            "eligible_late_slots": [
+              8,
+              9,
+              10,
+              11,
+              12
+            ]
+          }
+        },
+        "fit_score": 0.93,
+        "reasons_vi": [
+          "Biên an toàn tốt: điểm của bạn dư 41 điểm so với ngưỡng 50.",
+          "Phù hợp phân khúc 'Chủ hụi chuyên nghiệp' và gánh nặng trong mức an toàn 30%."
+        ]
+      }
+    ],
+    "near_miss": []
+  }
+]

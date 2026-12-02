@@ -1,23 +1,6 @@
-# Python
 __pycache__/
-*.py[cod]
-*$py.class
-.pytest_cache/
+*.pyc
 .venv/
-venv/
-*.egg-info/
-
-# Environment & Secrets
-.env
-.env.local
-.env.*.local
-
-# Node / Frontend (Phase 5)
-node_modules/
-.next/
-out/
-
-# Archives & OS
-*.zip
-.DS_Store
-Thumbs.db
+api/demo_state.db
+web/node_modules/
+web/.next/
