@@ -1,0 +1,77 @@
+{
+  "seed": 42,
+  "target_default_rate": 0.08,
+  "actual_default_rate": 0.0796,
+  "mean_true_pd": 0.08000000000001461,
+  "gamma_0": -4.545635056220714,
+  "gamma": {
+    "on_time_rate_s": -0.55,
+    "max_days_late_12m": 0.35,
+    "n_missed_12m": 0.45,
+    "log_inflow": -0.3,
+    "inflow_cv": 0.25,
+    "burden_ratio": 0.45,
+    "buffer_months": -0.35,
+    "tenure_months": -0.25
+  },
+  "expected_signs": {
+    "on_time_rate_s": -1,
+    "max_days_late_12m": 1,
+    "n_missed_12m": 1,
+    "log_inflow": -1,
+    "inflow_cv": 1,
+    "burden_ratio": 1,
+    "buffer_months": -1,
+    "tenure_months": -1
+  },
+  "latent_r_weight": 0.5,
+  "alpha_params": {
+    "alpha_0": -2.3,
+    "alpha_1": 0.75,
+    "alpha_2": 1.2,
+    "time_noise_sd": 0.25
+  },
+  "archetypes": {
+    "names": [
+      "low_risk",
+      "moderate_risk",
+      "elevated_risk",
+      "high_risk"
+    ],
+    "probs": [
+      0.35,
+      0.35,
+      0.2,
+      0.1
+    ],
+    "mu": [
+      -1.2,
+      -0.2,
+      0.7,
+      1.5
+    ],
+    "realized_default_rates": {
+      "low_risk": {
+        "count": 1804,
+        "mean": 0.013303769401330377
+      },
+      "moderate_risk": {
+        "count": 1724,
+        "mean": 0.049303944315545245
+      },
+      "elevated_risk": {
+        "count": 979,
+        "mean": 0.1348314606741573
+      },
+      "high_risk": {
+        "count": 493,
+        "mean": 0.3184584178498986
+      }
+    }
+  },
+  "edge_cases": {
+    "thin_file_count": 500,
+    "missing_inflow_count": 250,
+    "n_payment_rows": 110963
+  }
+}

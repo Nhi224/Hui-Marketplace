@@ -1,0 +1,154 @@
+# ==============================================================================
+# MoMo Hụi Marketplace — Hợp đồng tham số chính sách & mô hình (Config-as-Code)
+# Đội: 23KDL (TD26-CR39PQ) · Phase 1 · Bước 1.3 (Người A)
+# Nguyên tắc: Một nguồn sự thật duy nhất; code KHÔNG chứa hằng số chính sách rời.
+# Quy ước đơn vị: Tiền = VNĐ (số nguyên), Thời gian = tháng.
+# ==============================================================================
+
+meta:
+  project: "MoMo Hụi Marketplace"
+  team: "23KDL (TD26-CR39PQ)"
+  policy_version: "1.0.0"
+  random_state: 42
+  currency: "VND"
+  time_unit: "month"
+
+# ------------------------------------------------------------------------------
+# 1. Sinh dữ liệu mô phỏng (Phase 2 - Bước 2.1 & 2.2)
+# ------------------------------------------------------------------------------
+data_generation:
+  n_users: 5000
+  n_groups: 150
+  n_months: 24                  # Tổng lịch sử thanh toán mỗi người dùng (tháng)
+  target_default_rate: 0.08     # Mục tiêu tỷ lệ vỡ nợ chung (~8%), hiệu chỉnh qua gamma_0
+  edge_cases:
+    thin_file_ratio: 0.10       # 10% hồ sơ mỏng (tenure_months < 3)
+    missing_inflow_ratio: 0.05  # 5% thiếu inflow_month_avg
+    outlier_ratio: 0.02         # 2% ngoại lai
+
+# ------------------------------------------------------------------------------
+# 2. Cửa sổ quan sát, cửa sổ kết quả & định nghĩa nhãn vỡ nợ (L8)
+# ------------------------------------------------------------------------------
+label:
+  obs_window: [1, 12]           # Tháng 1..12: chỉ dùng tạo đặc trưng (chống leakage)
+  perf_window: [13, 24]         # Tháng 13..24: chỉ dùng tạo nhãn kết quả
+  consecutive_missed_ge: 2      # Vỡ hụi khi có >= 2 kỳ liên tiếp status == "missed"
+  days_late_gt: 60              # Hoặc trễ > 60 ngày (L8)
+  good_value: 0                 # Good: không vỡ hụi trong perf_window
+  bad_value: 1                  # Bad: vỡ hụi trong perf_window
+
+# ------------------------------------------------------------------------------
+# 3. Đặc trưng rủi ro & tiền xử lý (Phase 2 - Bước 2.4)
+# ------------------------------------------------------------------------------
+features:
+  beta_smoothing:
+    alpha: 4                    # Prior Beta cho on_time_rate_s (prior mean = 4/5 = 0.8)
+    beta: 1
+  winsorize_quantiles: [0.01, 0.99]  # Fit trên train, áp dụng cho valid/test
+  caps:
+    burden_ratio: 3.0           # Trần tỷ lệ nghĩa vụ / inflow
+    buffer_months: 12.0         # Trần số tháng đệm thanh khoản
+  eps: 1.0e-6                   # Hằng số kỹ thuật tránh chia 0
+  excluded_sensitive_cols: ["age", "gender", "region"]
+
+# ------------------------------------------------------------------------------
+# 4. Huấn luyện, binning WoE, hiệu chỉnh & kiểm định Risk Model (Phase 3)
+# ------------------------------------------------------------------------------
+model:
+  split:
+    train: 0.60
+    valid: 0.20
+    test: 0.20                  # Khóa đến Bước 3.7
+    stratify: true
+    random_state: 42
+  binning:
+    n_bins_min: 3
+    n_bins_max: 6
+    monotonic_trend: "auto_asc_desc"
+    iv_min: 0.02                # Dưới 0.02: tín hiệu yếu
+    iv_max: 0.50                # Trên 0.50: rà rò rỉ nhãn / overfit
+    corr_max: 0.70              # Ngưỡng lọc đa cộng tuyến |rho| > 0.70
+  logistic_regression:
+    penalty: "l2"
+    cv_folds: 5
+    scoring: "roc_auc"
+  calibration:
+    method: "sigmoid"           # Platt scaling (affine log-odds, bảo toàn scorecard)
+    n_bins_ece: 10
+    max_ece_target: 0.03
+  validation_targets:
+    min_auc: 0.75
+    max_psi_seeds: 0.10
+    sign_match_ratio: 1.0       # 100% cùng chiều tác động với truth.json
+
+# ------------------------------------------------------------------------------
+# 5. Thang điểm Hụi Score (Thuật toán A1–A2)
+# ------------------------------------------------------------------------------
+scale:
+  A: 60                         # Điểm neo tại odds0
+  odds0: 20                     # Odds tốt/xấu tại điểm neo (PD_0 = 1/21 ≈ 4.7619%)
+  PDO: 10                       # Số điểm tăng khi odds tốt/xấu tăng gấp đôi
+  clip: [0, 100]                # Miền điểm hợp lệ [0, 100]
+
+# ------------------------------------------------------------------------------
+# 6. Điểm tối thiểu theo tổn thất kỳ vọng (Thuật toán A3)
+# ------------------------------------------------------------------------------
+threshold:
+  B0: 300000                    # [THAM SỐ GIẢ ĐỊNH KHỞI ĐẦU] VNĐ/chỗ ngồi; hiệu chỉnh ở Bước 3.5
+  B0_grid: [100000, 200000, 300000, 400000, 500000, 600000, 750000, 1000000]
+  target_median_eligible_rate: [0.40, 0.60]  # Người trung vị đủ điều kiện 40–60% số dây
+  LGD: 0.60                     # Tỷ lệ tổn thất khi vỡ nợ (0..1)
+  PD_cap: 0.30                  # Trần xác suất vỡ nợ tối đa (cũng dùng cho kỳ cuối EAD=0)
+  T_min: 35                     # Sàn hiển thị ngưỡng điểm
+  T_max: 90                     # Trần niêm yết (chặn nếu T_raw > T_max)
+  exposure: "worst_slot"        # Mặc định dùng kỳ 1: EAD_g = c_g * (N_g - 1)
+
+# ------------------------------------------------------------------------------
+# 7. Luật Eligibility (Thuật toán A4)
+# ------------------------------------------------------------------------------
+eligibility:
+  max_burden: 0.30              # Tổng nghĩa vụ (VNĐ/tháng) / dòng tiền vào (VNĐ/tháng) <= 30%
+  max_active_groups: 3          # Phải có active_groups < 3 mới được tham gia thêm
+  thin_file:
+    tenure_lt: 3                # Tuổi tài khoản < 3 tháng
+    periods_lt: 3               # Hoặc < 3 kỳ thanh toán quan sát
+    review_if_T_gt: 50          # Hồ sơ mỏng & T_{g,k} > 50 -> REVIEW_REQUIRED
+  near_miss_max_gap: 10         # Chỉ trượt SCORE_BELOW với 0 < (T - S) <= 10
+
+# ------------------------------------------------------------------------------
+# 8. Đề xuất & phân khúc (Thuật toán B — dùng chung từ 1 nguồn sự thật)
+# ------------------------------------------------------------------------------
+recommend:
+  K: 5
+  mmr_lambda: 0.7
+  sigma_amount: 0.693147        # ln(2)
+  sigma_duration: 4             # tháng
+  tau_goal: 3                   # tháng
+  safe_sigmoid_scale: 5
+  quality_weights:
+    organizer: 0.5
+    fill_rate: 0.5
+  laplace_alpha: 1
+  kmeans:
+    k_range: [3, 4, 5, 6]
+    n_init: 20
+    random_state: 42
+    bootstrap_runs: 10
+    min_ari: 0.80
+  grid_weight_step: 0.1
+
+# ------------------------------------------------------------------------------
+# 9. Luật chơi hụi & quy định nền tảng (L1–L9, P1–P4 · NĐ 19/2019/NĐ-CP)
+# ------------------------------------------------------------------------------
+rules:
+  hui_type: "khong_lai"                  # L1: Hụi không lãi, không hoa hồng
+  shares_per_member: 1                   # L2: Mỗi thành viên giữ đúng 1 phần
+  allowed_period_months: [0.5, 1.0]      # L2: Độ dài kỳ p (0.5 hoặc 1 tháng)
+  organizer_slot: 1                      # L4: Chủ hụi nhận kỳ 1 mặc định (S_{o_g} >= T_{g,1})
+  slot_order: "join_order"               # L5: Must = join_order; Should = slot_select
+  require_agreement_version: true        # P1: POST /join bắt buộc khớp agreement_version
+  notify_pot_vnd: 100000000              # P2: Cờ nhắc UBND xã khi N*c >= 100.000.000 VNĐ
+  notify_organizer_groups_ge: 2          # P2: Hoặc chủ hụi tổ chức >= 2 dây
+  default_cover: "organizer"             # P3: Chủ hụi nộp thay phần thành viên vỡ hụi
+  platform_covers: false                 # P3: MoMo là nền tảng, KHÔNG giữ tiền, KHÔNG nộp thay
+  withdrawal: "terms_only"               # P4: Chỉ hiển thị điều khoản rút khỏi dây
