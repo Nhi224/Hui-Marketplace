@@ -1,163 +1,89 @@
-"""
-Phase 2 · Bước 2.4 (Người A): Tạo 8 đặc trưng rủi ro từ cửa sổ quan sát W_obs = [1, 12]
-và gắn nhãn vỡ nợ từ W_label = [13, 24].
+"""Định nghĩa 8 đặc trưng rủi ro (Mô hình toán §1.2; Lộ trình Bước 2.4). [AB-mới]
 
-Nguyên tắc chống leakage:
-- Mọi đặc trưng chỉ sử dụng thông tin trong obs_window [1, 12].
-- Giá trị thiếu inflow giữ nguyên là NaN (không thay bằng 0) để OptimalBinning đưa vào bin Missing.
-- Không sử dụng tuổi, giới tính, vùng miền.
+Một định nghĩa duy nhất, dùng chung cho:
+    - Bước 2.1: bộ sinh dữ liệu tính đặc trưng "thật" để sinh nhãn (truth.json);
+    - Bước 2.4: xuất risk_features.parquet (thêm winsorize fit trên train ở 3.1, không làm ở đây);
+    - Bước 3.6: score_from_self_report ánh xạ dữ liệu tự khai sang cùng các đặc trưng.
+Chỉ dùng dữ liệu trong cửa sổ quan sát (policy.yaml › label.obs_window). Giá trị không tính được để NaN
+(đi vào bin "missing" ở Bước 3.2), KHÔNG điền 0 (Mô hình toán §13.10).
 """
 
 from __future__ import annotations
 
-import argparse
-from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-from huiscore.config import load_policy
-from huiscore.data_quality import compute_default_labels
-
-RISK_FEATURE_COLS: tuple[str, ...] = (
-    "on_time_rate_s",
-    "max_days_late_12m",
-    "n_missed_12m",
-    "log_inflow",
-    "inflow_cv",
-    "burden_ratio",
-    "buffer_months",
-    "tenure_months",
-)
+FEATURES = [
+    "on_time_rate_s", "max_days_late_12m", "n_missed_12m", "log_inflow",
+    "inflow_cv", "burden_ratio", "buffer_months", "tenure_months",
+]
+# Hướng tác động dự kiến lên rủi ro (Mô hình toán §1.2): +1 tăng rủi ro, −1 giảm rủi ro
+EXPECTED_RISK_DIRECTION = {
+    "on_time_rate_s": -1, "max_days_late_12m": +1, "n_missed_12m": +1, "log_inflow": -1,
+    "inflow_cv": +1, "burden_ratio": +1, "buffer_months": -1, "tenure_months": -1,
+}
 
 
-def compute_risk_features(
-    users_df: pd.DataFrame,
-    payments_df: pd.DataFrame,
-    policy: dict[str, Any] | None = None,
-    include_label: bool = True,
-) -> pd.DataFrame:
+def risk_features(users: pd.DataFrame, payments: pd.DataFrame, P: dict[str, Any]) -> pd.DataFrame:
+    """Tính 8 đặc trưng + `n_payment_periods` (cho luật THIN_FILE) cho mỗi user_id.
+
+    users:    user_id, tenure_months, inflow_month_avg (có thể NaN), obligations_month, balance_avg
+    payments: user_id, month, due_amount, days_late, status, inflow_month (có thể NaN)
     """
-    Tính bảng đặc trưng rủi ro cho toàn bộ người dùng.
-    Hàm thuần từ (users_df, payments_df), dùng được cả khi train và khi inference.
-    """
-    cfg = policy if policy is not None else load_policy()
-    obs_start, obs_end = cfg["label"]["obs_window"]
-    alpha_b = float(cfg["features"]["beta_smoothing"]["alpha"])
-    beta_b = float(cfg["features"]["beta_smoothing"]["beta"])
-    cap_burden = float(cfg["features"]["caps"]["burden_ratio"])
-    cap_buffer = float(cfg["features"]["caps"]["buffer_months"])
-    eps = float(cfg["features"]["eps"])
+    lo, hi = P["label"]["obs_window"]
+    a, b = P["preprocess"]["on_time_beta"]["alpha"], P["preprocess"]["on_time_beta"]["beta"]
+    eps = float(P["preprocess"]["eps_vnd"])
+    cap_burden = float(P["preprocess"]["burden_ratio_cap"])
+    cap_buffer = float(P["preprocess"]["buffer_months_cap"])
 
-    obs = payments_df[payments_df["month"].between(obs_start, obs_end)].copy()
-    obs["is_on_time"] = (obs["status"] == "on_time").astype(np.int64)
-    obs["is_missed"] = (obs["status"] == "missed").astype(np.int64)
+    obs = payments[(payments["month"] >= lo) & (payments["month"] <= hi)]
+    periods = obs[obs["due_amount"] > 0]
+    g = periods.groupby("user_id")
+    agg = pd.DataFrame({
+        "n_payment_periods": g.size(),
+        "n_on_time": g["status"].apply(lambda s: int((s == "on_time").sum())),
+        "n_missed_12m": g["status"].apply(lambda s: int((s == "missed").sum())),
+        "max_days_late_12m": g["days_late"].max(),
+    })
+    inflow_stats = obs.dropna(subset=["inflow_month"]).groupby("user_id")["inflow_month"].agg(["mean", "std", "count"])
 
-    agg = (
-        obs.groupby("user_id", sort=True)
-        .agg(
-            n_periods=("month", "count"),
-            n_on_time=("is_on_time", "sum"),
-            max_days_late_12m=("days_late", "max"),
-            n_missed_12m=("is_missed", "sum"),
-            inflow_mean=("inflow_month", "mean"),
-            inflow_sd=("inflow_month", "std"),
-        )
-        .reset_index()
+    out = users[["user_id", "tenure_months"]].set_index("user_id").join(agg).join(inflow_stats)
+    out[["n_payment_periods", "n_on_time", "n_missed_12m", "max_days_late_12m"]] = (
+        out[["n_payment_periods", "n_on_time", "n_missed_12m", "max_days_late_12m"]].fillna(0)
     )
+    out["on_time_rate_s"] = (out["n_on_time"] + a) / (out["n_payment_periods"] + a + b)
 
-    df = users_df[
-        ["user_id", "tenure_months", "ekyc_level", "inflow_month_avg", "obligations_month", "balance_avg"]
-    ].merge(agg, on="user_id", how="left")
-
-    df["n_periods"] = df["n_periods"].fillna(0).astype(np.int64)
-    df["n_on_time"] = df["n_on_time"].fillna(0).astype(np.int64)
-    df["max_days_late_12m"] = df["max_days_late_12m"].fillna(0).astype(float)
-    df["n_missed_12m"] = df["n_missed_12m"].fillna(0).astype(float)
-
-    # 1. on_time_rate_s (Beta smoothing)
-    df["on_time_rate_s"] = (df["n_on_time"] + alpha_b) / (df["n_periods"] + alpha_b + beta_b)
-
-    # 4. log_inflow (giữ NaN nếu thiếu inflow)
-    inflow_avg = df["inflow_month_avg"].to_numpy(dtype=float, na_value=np.nan)
-    valid_inflow_avg = ~np.isnan(inflow_avg)
-    safe_inflow_avg = np.where(valid_inflow_avg, np.maximum(inflow_avg, 0.0), 0.0)
-    df["log_inflow"] = np.where(valid_inflow_avg, np.log(safe_inflow_avg + 1.0), np.nan)
-
-    # 5. inflow_cv (giữ NaN nếu thiếu inflow; 0.0 nếu chỉ có 1 kỳ hợp lệ)
-    inflow_mean = df["inflow_mean"].to_numpy(dtype=float, na_value=np.nan)
-    inflow_sd = df["inflow_sd"].to_numpy(dtype=float, na_value=np.nan)
-    n_periods_arr = df["n_periods"].to_numpy(dtype=np.int64)
-    has_inflow = (~np.isnan(inflow_mean)) & (inflow_mean > 0.0)
-    safe_mean = np.where(has_inflow, inflow_mean, 1.0)
-    safe_sd = np.where(np.isnan(inflow_sd), 0.0, inflow_sd)
-    df["inflow_cv"] = np.where(
-        has_inflow,
-        np.where(n_periods_arr > 1, safe_sd / safe_mean, 0.0),
-        np.nan,
-    )
-
-    # 6. burden_ratio (giữ NaN nếu thiếu inflow; cắt trần ở 3)
-    oblig = df["obligations_month"].to_numpy(dtype=float, na_value=0.0)
-    df["burden_ratio"] = np.where(
-        valid_inflow_avg,
-        np.minimum(oblig / (safe_inflow_avg + eps), cap_burden),
-        np.nan,
-    )
-
-    # 7. buffer_months (xử lý an toàn obligations == 0 bằng +eps, cắt trần ở 12)
-    balance = df["balance_avg"].to_numpy(dtype=float, na_value=0.0)
-    df["buffer_months"] = np.minimum(balance / (np.maximum(oblig, 0.0) + eps), cap_buffer)
-
-    # 8. tenure_months
-    df["tenure_months"] = df["tenure_months"].astype(float)
-
-    # Bảo đảm không có giá trị Inf trong toàn bộ đặc trưng
-    for col in RISK_FEATURE_COLS:
-        assert not np.isinf(df[col].dropna()).any(), f"Phát hiện Inf ở đặc trưng {col}"
-
-    out_cols = ["user_id", *RISK_FEATURE_COLS, "n_periods"]
-    out = df[out_cols].copy()
-
-    if include_label:
-        labels = compute_default_labels(payments_df, cfg).reset_index()
-        out = out.merge(labels, on="user_id", how="inner")
-
+    u = users.set_index("user_id")
+    inflow = u["inflow_month_avg"].astype("float64")
+    oblig = u["obligations_month"].astype("float64")
+    bal = u["balance_avg"].astype("float64")
+    out["log_inflow"] = np.log(inflow + 1.0)                                  # NaN nếu thiếu
+    std0 = out["std"] * np.sqrt((out["count"] - 1).clip(lower=0) / out["count"].where(out["count"] > 0))  # ddof = 0
+    cv = std0 / out["mean"]
+    out["inflow_cv"] = cv.where((out["count"] >= 2) & (out["mean"] > 0))      # NaN nếu < 2 tháng hoặc trung bình 0
+    out["burden_ratio"] = np.minimum(oblig / (inflow + eps), cap_burden)      # NaN nếu thiếu thu nhập
+    out["buffer_months"] = np.minimum(bal / (oblig + eps), cap_buffer)
+    out = out.reset_index()
+    cols = ["user_id"] + FEATURES + ["n_payment_periods"]
+    out = out[cols]
+    out["n_payment_periods"] = out["n_payment_periods"].astype(int)
+    out["n_missed_12m"] = out["n_missed_12m"].astype(int)
+    out["max_days_late_12m"] = out["max_days_late_12m"].astype(int)
     return out
 
 
-def build_and_save_risk_features(
-    raw_dir: str | Path = "data/raw",
-    processed_dir: str | Path = "data/processed",
-    policy_path: str | Path | None = None,
-) -> pd.DataFrame:
-    """Đọc dữ liệu thô, tính đặc trưng rủi ro và lưu data/processed/risk_features.parquet."""
-    policy = load_policy(policy_path)
-    raw_path = Path(raw_dir)
-    users_df = pd.read_parquet(raw_path / "users.parquet")
-    payments_df = pd.read_parquet(raw_path / "payments_monthly.parquet")
-
-    feat_df = compute_risk_features(users_df, payments_df, policy=policy, include_label=True)
-
-    proc_path = Path(processed_dir)
-    proc_path.mkdir(parents=True, exist_ok=True)
-    feat_df.to_parquet(proc_path / "risk_features.parquet", index=False)
-    return feat_df
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Tính 8 đặc trưng rủi ro từ W_obs (Bước 2.4).")
-    parser.add_argument("--raw-dir", type=str, default="data/raw")
-    parser.add_argument("--processed-dir", type=str, default="data/processed")
-    args = parser.parse_args()
-
-    df = build_and_save_risk_features(raw_dir=args.raw_dir, processed_dir=args.processed_dir)
-    print(
-        f"[2.4] Đã lưu data/processed/risk_features.parquet: {len(df)} dòng, "
-        f"{len(RISK_FEATURE_COLS)} đặc trưng, default_rate={df['default'].mean():.4f}."
-    )
-
-
-if __name__ == "__main__":
-    main()
+def default_label(payments: pd.DataFrame, P: dict[str, Any]) -> pd.Series:
+    """Nhãn vỡ hụi L8 chỉ từ cửa sổ kết quả: ≥ k kỳ missed liên tiếp HOẶC days_late > ngưỡng. Trả Series theo user_id."""
+    lo, hi = P["label"]["perf_window"]
+    k = int(P["label"]["default_consecutive_missed"])
+    dlate = int(P["label"]["default_days_late_gt"])
+    perf = payments[(payments["month"] >= lo) & (payments["month"] <= hi)].sort_values(["user_id", "month"])
+    missed = (perf["status"] == "missed").astype(int)
+    # độ dài chuỗi missed liên tiếp (tháng liền nhau)
+    grp = (missed.ne(missed.groupby(perf["user_id"]).shift()) | perf["month"].diff().ne(1)).cumsum()
+    run = missed.groupby([perf["user_id"], grp]).cumsum()
+    by_user = pd.DataFrame({"user_id": perf["user_id"], "run": run, "late_gt": perf["days_late"] > dlate})
+    res = by_user.groupby("user_id").agg(run=("run", "max"), late=("late_gt", "any"))
+    return ((res["run"] >= k) | res["late"]).astype(int).rename("default")

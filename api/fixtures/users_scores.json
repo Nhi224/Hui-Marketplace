@@ -1,0 +1,384 @@
+[
+  {
+    "user_id": 1,
+    "name": "Lan",
+    "persona_label": "Nhân viên văn phòng · Điểm cao",
+    "score": 82,
+    "pd_12m": 0.0108,
+    "thin_file": false,
+    "segment": "Tích lũy ổn định",
+    "inflow_month_avg": 25000000,
+    "obligations_month": 3000000,
+    "tenure_months": 36,
+    "n_payment_periods": 12,
+    "active_groups": 1,
+    "feature_breakdown": [
+      {
+        "feature": "on_time_rate_s",
+        "label_vi": "Tỷ lệ thanh toán đúng hạn",
+        "value_display": "100% (12/12 kỳ)",
+        "points": 22.0,
+        "max_points": 22.0,
+        "direction": "positive"
+      },
+      {
+        "feature": "n_missed_12m",
+        "label_vi": "Số kỳ bỏ lỡ 12 tháng",
+        "value_display": "0 kỳ",
+        "points": 16.0,
+        "max_points": 16.0,
+        "direction": "positive"
+      },
+      {
+        "feature": "burden_ratio",
+        "label_vi": "Tỷ lệ nghĩa vụ / dòng tiền",
+        "value_display": "12%",
+        "points": 14.0,
+        "max_points": 15.0,
+        "direction": "positive"
+      },
+      {
+        "feature": "buffer_months",
+        "label_vi": "Đệm thanh khoản",
+        "value_display": "6,5 tháng",
+        "points": 12.0,
+        "max_points": 14.0,
+        "direction": "positive"
+      },
+      {
+        "feature": "log_inflow",
+        "label_vi": "Dòng tiền vào trung bình",
+        "value_display": "25.000.000 đ/tháng",
+        "points": 10.0,
+        "max_points": 12.0,
+        "direction": "positive"
+      },
+      {
+        "feature": "tenure_months",
+        "label_vi": "Tuổi tài khoản",
+        "value_display": "36 tháng",
+        "points": 8.0,
+        "max_points": 10.0,
+        "direction": "positive"
+      }
+    ],
+    "reason_messages_vi": [
+      "Lịch sử thanh toán đúng hạn 12 kỳ liên tiếp",
+      "Gánh nặng tài chính thấp (12% dòng tiền)",
+      "Số dư dự phòng đủ trang trải hơn 6 tháng nghĩa vụ"
+    ],
+    "improvement_tips": [
+      {
+        "action_vi": "Duy trì đệm thanh khoản trên 8 tháng",
+        "delta_points": 2
+      }
+    ]
+  },
+  {
+    "user_id": 2,
+    "name": "Minh",
+    "persona_label": "Tiểu thương · Sát ngưỡng (thiếu 4 điểm)",
+    "score": 67,
+    "pd_12m": 0.0299,
+    "thin_file": false,
+    "segment": "Xoay vòng vốn ngắn hạn",
+    "inflow_month_avg": 18000000,
+    "obligations_month": 2500000,
+    "tenure_months": 18,
+    "n_payment_periods": 12,
+    "active_groups": 0,
+    "feature_breakdown": [
+      {
+        "feature": "on_time_rate_s",
+        "label_vi": "Tỷ lệ thanh toán đúng hạn",
+        "value_display": "88% (10/12 kỳ)",
+        "points": 16.0,
+        "max_points": 22.0,
+        "direction": "neutral"
+      },
+      {
+        "feature": "max_days_late_12m",
+        "label_vi": "Số ngày trễ lớn nhất",
+        "value_display": "9 ngày",
+        "points": 9.0,
+        "max_points": 14.0,
+        "direction": "negative"
+      },
+      {
+        "feature": "inflow_cv",
+        "label_vi": "Độ biến động dòng tiền",
+        "value_display": "0,34 (dao động khá)",
+        "points": 8.0,
+        "max_points": 12.0,
+        "direction": "negative"
+      },
+      {
+        "feature": "burden_ratio",
+        "label_vi": "Tỷ lệ nghĩa vụ / dòng tiền",
+        "value_display": "14%",
+        "points": 13.0,
+        "max_points": 15.0,
+        "direction": "positive"
+      },
+      {
+        "feature": "buffer_months",
+        "label_vi": "Đệm thanh khoản",
+        "value_display": "3,2 tháng",
+        "points": 11.0,
+        "max_points": 14.0,
+        "direction": "neutral"
+      },
+      {
+        "feature": "tenure_months",
+        "label_vi": "Tuổi tài khoản",
+        "value_display": "18 tháng",
+        "points": 10.0,
+        "max_points": 10.0,
+        "direction": "positive"
+      }
+    ],
+    "reason_messages_vi": [
+      "Từng có 1 lần thanh toán trễ 9 ngày trong 12 tháng qua",
+      "Dòng tiền kinh doanh dao động theo tháng",
+      "Đệm thanh khoản ở mức trung bình (3,2 tháng)"
+    ],
+    "improvement_tips": [
+      {
+        "action_vi": "Thanh toán đúng hạn thêm 3 kỳ liên tiếp",
+        "delta_points": 6
+      },
+      {
+        "action_vi": "Tăng số dư dự phòng thêm 1 tháng nghĩa vụ",
+        "delta_points": 3
+      }
+    ]
+  },
+  {
+    "user_id": 3,
+    "name": "Hà",
+    "persona_label": "Mới dùng ví · Hồ sơ mỏng (Thin file)",
+    "score": 62,
+    "pd_12m": 0.0417,
+    "thin_file": true,
+    "segment": "Người mới thận trọng",
+    "inflow_month_avg": 12000000,
+    "obligations_month": 1000000,
+    "tenure_months": 2,
+    "n_payment_periods": 2,
+    "active_groups": 0,
+    "feature_breakdown": [
+      {
+        "feature": "tenure_months",
+        "label_vi": "Tuổi tài khoản",
+        "value_display": "2 tháng (< 3 tháng)",
+        "points": 5.0,
+        "max_points": 10.0,
+        "direction": "negative"
+      },
+      {
+        "feature": "on_time_rate_s",
+        "label_vi": "Tỷ lệ đúng hạn (làm trơn)",
+        "value_display": "2/2 kỳ (ít quan sát)",
+        "points": 15.0,
+        "max_points": 22.0,
+        "direction": "neutral"
+      },
+      {
+        "feature": "n_missed_12m",
+        "label_vi": "Số kỳ bỏ lỡ 12 tháng",
+        "value_display": "0 kỳ (mới có 2 kỳ quan sát)",
+        "points": 5.0,
+        "max_points": 16.0,
+        "direction": "neutral"
+      },
+      {
+        "feature": "burden_ratio",
+        "label_vi": "Tỷ lệ nghĩa vụ / dòng tiền",
+        "value_display": "8%",
+        "points": 15.0,
+        "max_points": 15.0,
+        "direction": "positive"
+      },
+      {
+        "feature": "buffer_months",
+        "label_vi": "Đệm thanh khoản",
+        "value_display": "4,0 tháng",
+        "points": 12.0,
+        "max_points": 14.0,
+        "direction": "positive"
+      },
+      {
+        "feature": "log_inflow",
+        "label_vi": "Dòng tiền vào trung bình",
+        "value_display": "12.000.000 đ/tháng",
+        "points": 10.0,
+        "max_points": 12.0,
+        "direction": "neutral"
+      }
+    ],
+    "reason_messages_vi": [
+      "Tài khoản mới mở dưới 3 tháng (hồ sơ mỏng)",
+      "Mới có 2 kỳ lịch sử thanh toán được ghi nhận",
+      "Cần xem xét bổ sung với các dây có ngưỡng trên 50 điểm"
+    ],
+    "improvement_tips": [
+      {
+        "action_vi": "Hoàn tất thêm 1 kỳ thanh toán đúng hạn để gỡ cờ hồ sơ mỏng",
+        "delta_points": 5
+      }
+    ]
+  },
+  {
+    "user_id": 4,
+    "name": "Tuấn",
+    "persona_label": "Thu nhập thấp · Chặn luật gánh nặng 30%",
+    "score": 74,
+    "pd_12m": 0.0186,
+    "thin_file": false,
+    "segment": "Tích lũy nhỏ",
+    "inflow_month_avg": 7000000,
+    "obligations_month": 1800000,
+    "tenure_months": 24,
+    "n_payment_periods": 12,
+    "active_groups": 0,
+    "feature_breakdown": [
+      {
+        "feature": "on_time_rate_s",
+        "label_vi": "Tỷ lệ thanh toán đúng hạn",
+        "value_display": "100% (12/12 kỳ)",
+        "points": 22.0,
+        "max_points": 22.0,
+        "direction": "positive"
+      },
+      {
+        "feature": "burden_ratio",
+        "label_vi": "Tỷ lệ nghĩa vụ / dòng tiền",
+        "value_display": "25,7% (gần trần 30%)",
+        "points": 7.0,
+        "max_points": 15.0,
+        "direction": "negative"
+      },
+      {
+        "feature": "log_inflow",
+        "label_vi": "Dòng tiền vào trung bình",
+        "value_display": "7.000.000 đ/tháng",
+        "points": 9.0,
+        "max_points": 12.0,
+        "direction": "negative"
+      },
+      {
+        "feature": "n_missed_12m",
+        "label_vi": "Số kỳ bỏ lỡ 12 tháng",
+        "value_display": "0 kỳ",
+        "points": 16.0,
+        "max_points": 16.0,
+        "direction": "positive"
+      },
+      {
+        "feature": "buffer_months",
+        "label_vi": "Đệm thanh khoản",
+        "value_display": "3,0 tháng",
+        "points": 10.0,
+        "max_points": 14.0,
+        "direction": "neutral"
+      },
+      {
+        "feature": "tenure_months",
+        "label_vi": "Tuổi tài khoản",
+        "value_display": "24 tháng",
+        "points": 10.0,
+        "max_points": 10.0,
+        "direction": "positive"
+      }
+    ],
+    "reason_messages_vi": [
+      "Nghĩa vụ hiện tại đã chiếm 25,7% dòng tiền hàng tháng",
+      "Chỉ còn dư địa khoảng 300.000 đ/tháng dưới ngưỡng an toàn 30%",
+      "Lịch sử trả đúng hạn tốt nhưng dòng tiền vào còn khiêm tốn"
+    ],
+    "improvement_tips": [
+      {
+        "action_vi": "Giảm bớt 500.000 đ/tháng nghĩa vụ hiện có để mở khóa dây 500k",
+        "delta_points": 4
+      }
+    ]
+  },
+  {
+    "user_id": 5,
+    "name": "Chị Tư",
+    "persona_label": "Chủ hụi uy tín · Tạo dây & Quản lý sổ",
+    "score": 91,
+    "pd_12m": 0.0058,
+    "thin_file": false,
+    "segment": "Chủ hụi chuyên nghiệp",
+    "inflow_month_avg": 45000000,
+    "obligations_month": 4000000,
+    "tenure_months": 48,
+    "n_payment_periods": 12,
+    "active_groups": 1,
+    "feature_breakdown": [
+      {
+        "feature": "on_time_rate_s",
+        "label_vi": "Tỷ lệ thanh toán đúng hạn",
+        "value_display": "100% (12/12 kỳ)",
+        "points": 20.0,
+        "max_points": 22.0,
+        "direction": "positive"
+      },
+      {
+        "feature": "n_missed_12m",
+        "label_vi": "Số kỳ bỏ lỡ 12 tháng",
+        "value_display": "0 kỳ",
+        "points": 14.0,
+        "max_points": 16.0,
+        "direction": "positive"
+      },
+      {
+        "feature": "burden_ratio",
+        "label_vi": "Tỷ lệ nghĩa vụ / dòng tiền",
+        "value_display": "8,9%",
+        "points": 14.0,
+        "max_points": 15.0,
+        "direction": "positive"
+      },
+      {
+        "feature": "buffer_months",
+        "label_vi": "Đệm thanh khoản",
+        "value_display": "9,0 tháng",
+        "points": 12.0,
+        "max_points": 14.0,
+        "direction": "positive"
+      },
+      {
+        "feature": "log_inflow",
+        "label_vi": "Dòng tiền vào trung bình",
+        "value_display": "45.000.000 đ/tháng",
+        "points": 11.0,
+        "max_points": 12.0,
+        "direction": "positive"
+      },
+      {
+        "feature": "inflow_cv",
+        "label_vi": "Độ biến động dòng tiền",
+        "value_display": "0,15 (ổn định)",
+        "points": 11.0,
+        "max_points": 12.0,
+        "direction": "positive"
+      },
+      {
+        "feature": "tenure_months",
+        "label_vi": "Tuổi tài khoản",
+        "value_display": "48 tháng",
+        "points": 9.0,
+        "max_points": 10.0,
+        "direction": "positive"
+      }
+    ],
+    "reason_messages_vi": [
+      "Uy tín thanh toán xuất sắc trong 48 tháng sử dụng",
+      "Năng lực thanh khoản mạnh, đủ điều kiện làm chủ hụi dây quy mô lớn",
+      "Gánh nặng nghĩa vụ rất thấp (8,9%)"
+    ],
+    "improvement_tips": []
+  }
+]

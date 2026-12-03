@@ -1,77 +1,130 @@
 {
+  "step": "2.1",
   "seed": 42,
-  "target_default_rate": 0.08,
-  "actual_default_rate": 0.0796,
-  "mean_true_pd": 0.08000000000001461,
-  "gamma_0": -4.545635056220714,
-  "gamma": {
-    "on_time_rate_s": -0.55,
-    "max_days_late_12m": 0.35,
-    "n_missed_12m": 0.45,
-    "log_inflow": -0.3,
-    "inflow_cv": 0.25,
-    "burden_ratio": 0.45,
-    "buffer_months": -0.35,
-    "tenure_months": -0.25
-  },
-  "expected_signs": {
-    "on_time_rate_s": -1,
-    "max_days_late_12m": 1,
-    "n_missed_12m": 1,
-    "log_inflow": -1,
-    "inflow_cv": 1,
-    "burden_ratio": 1,
-    "buffer_months": -1,
-    "tenure_months": -1
-  },
-  "latent_r_weight": 0.5,
-  "alpha_params": {
-    "alpha_0": -2.3,
-    "alpha_1": 0.75,
-    "alpha_2": 1.2,
-    "time_noise_sd": 0.25
-  },
-  "archetypes": {
-    "names": [
-      "low_risk",
-      "moderate_risk",
-      "elevated_risk",
-      "high_risk"
-    ],
-    "probs": [
-      0.35,
-      0.35,
+  "policy_version": "1.1.0",
+  "generator": "huiscore.generate_data",
+  "params": {
+    "pi": [
+      0.3,
+      0.25,
       0.2,
+      0.15,
       0.1
     ],
-    "mu": [
-      -1.2,
-      -0.2,
-      0.7,
+    "mu_arch": [
+      -1.3,
+      -0.6,
+      0.0,
+      0.6,
       1.5
     ],
-    "realized_default_rates": {
-      "low_risk": {
-        "count": 1804,
-        "mean": 0.013303769401330377
-      },
-      "moderate_risk": {
-        "count": 1724,
-        "mean": 0.049303944315545245
-      },
-      "elevated_risk": {
-        "count": 979,
-        "mean": 0.1348314606741573
-      },
-      "high_risk": {
-        "count": 493,
-        "mean": 0.3184584178498986
-      }
-    }
+    "mu_inc_ln": 16.300417207752275,
+    "inc_sd": 0.5,
+    "inc_r_coef": -0.3,
+    "burden_logit_intercept": -1.8,
+    "burden_r_coef": 0.45,
+    "burden_noise_sd": 0.5,
+    "buffer_ln_intercept": 1.0,
+    "buffer_r_coef": -0.45,
+    "buffer_noise_sd": 0.8,
+    "cv_base": 0.1,
+    "cv_r_coef": 0.06,
+    "alpha0": -2.7,
+    "alpha1": 0.9,
+    "alpha2": 2.0,
+    "eps_t_sd": 0.3,
+    "missed_given_late_intercept": -1.2,
+    "missed_given_late_r": 0.7,
+    "late_days_scale": 8.0,
+    "late_days_r_scale": 6.0,
+    "gamma": {
+      "on_time_rate_s": -0.3025,
+      "max_days_late_12m": 0.1375,
+      "n_missed_12m": 0.1925,
+      "log_inflow": -0.165,
+      "inflow_cv": 0.1375,
+      "burden_ratio": 0.2475,
+      "buffer_months": -0.165,
+      "tenure_months": -0.11
+    },
+    "gamma_r": 0.275,
+    "default_rate_target": 0.08,
+    "thin_share": 0.1,
+    "missing_inflow_share": 0.05,
+    "outlier_share": 0.02,
+    "defaulter_late_gt60_share": 0.3
   },
-  "edge_cases": {
-    "thin_file_count": 500,
-    "missing_inflow_count": 250,
-    "n_payment_rows": 110963
+  "archetypes": [
+    "on_dinh",
+    "tich_luy",
+    "tieu_thuong",
+    "thu_nhap_thap",
+    "rui_ro"
+  ],
+  "gamma0": -3.105158919284797,
+  "gamma": {
+    "on_time_rate_s": -0.3025,
+    "max_days_late_12m": 0.1375,
+    "n_missed_12m": 0.1925,
+    "log_inflow": -0.165,
+    "inflow_cv": 0.1375,
+    "burden_ratio": 0.2475,
+    "buffer_months": -0.165,
+    "tenure_months": -0.11
+  },
+  "gamma_r": 0.275,
+  "gamma_sign_convention": "γ_j > 0: đặc trưng tăng → rủi ro vỡ hụi tăng (dự báo Y=1)",
+  "feature_standardization": {
+    "mean": {
+      "on_time_rate_s": 0.8512548710603122,
+      "max_days_late_12m": 7.2668,
+      "n_missed_12m": 0.4564,
+      "log_inflow": 16.429213571442695,
+      "inflow_cv": 0.157249946941153,
+      "burden_ratio": 0.14916370424581163,
+      "buffer_months": 4.60401791188659,
+      "tenure_months": 24.5368
+    },
+    "sd": {
+      "on_time_rate_s": 0.10819482032612995,
+      "max_days_late_12m": 14.139576293510352,
+      "n_missed_12m": 1.1345920147788808,
+      "log_inflow": 0.6839092110411941,
+      "inflow_cv": 0.08591543683848606,
+      "burden_ratio": 0.10016807926969824,
+      "buffer_months": 3.6760282504393023,
+      "tenure_months": 23.070618668774358
+    },
+    "nan_fill": "0 sau chuẩn hóa (bằng trung bình)"
+  },
+  "realized": {
+    "default_rate": 0.082,
+    "auc_ceiling": 0.854335511982571,
+    "default_rate_by_archetype": {
+      "on_dinh": 0.020765736534717714,
+      "tich_luy": 0.05187549880287311,
+      "tieu_thuong": 0.07971014492753623,
+      "thu_nhap_thap": 0.12182061579651941,
+      "rui_ro": 0.29411764705882354
+    },
+    "thin_share_tenure_lt3": 0.0932,
+    "missing_inflow_share": 0.049,
+    "outlier_share": 0.0204,
+    "n_payments_rows": 108583
+  },
+  "hidden_columns_never_for_training": [
+    "archetype",
+    "r_u",
+    "p_true"
+  ],
+  "content_hash": {
+    "users": "d3a6c9d3014c2fcd",
+    "payments_monthly": "adf33d964c0be4ab"
+  },
+  "environment": {
+    "python": "3.12.9",
+    "numpy": "2.4.6",
+    "pandas": "3.1.2",
+    "pyarrow": "26.0.1"
   }
 }

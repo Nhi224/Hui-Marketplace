@@ -1,0 +1,53 @@
+{
+  "_note": "Chế độ fixtures (trước Bước 5.5): CHỈ self_score lấy từ đây. Phần ngưỡng, burden, c_max, cờ đỏ tính thật bằng huiscore. Từ 5.5 thay self_score bằng huiscore.score_from_self_report (A). Nguồn số: PHASE_LOGS/PHASE_1/HANDOVER_AB_TO_C.md, mục C-06.",
+  "samples": [
+    {
+      "id": "S1",
+      "description_vi": "E2E #16: dây 2tr × 12, chủ hụi hứa lãi 30%/năm, không văn bản",
+      "me": {
+        "income_month": 15000000,
+        "debt_payment_month": 2000000,
+        "other_hui_month": 0,
+        "n_late_or_missed_bills_12m": 1,
+        "n_missed_bills_12m": 0,
+        "worst_late_level": "lt30",
+        "n_loans_12m": 0,
+        "income_stability": "medium",
+        "wallet_months": 18
+      },
+      "self_score": 64
+    },
+    {
+      "id": "S2",
+      "description_vi": "Hồ sơ mỏng (ví 2 tháng), dây nhỏ 500k × 10",
+      "me": {
+        "income_month": 8000000,
+        "debt_payment_month": 1000000,
+        "other_hui_month": 500000,
+        "n_late_or_missed_bills_12m": 0,
+        "n_missed_bills_12m": 0,
+        "worst_late_level": "none",
+        "n_loans_12m": 0,
+        "income_stability": "stable",
+        "wallet_months": 2
+      },
+      "self_score": 55
+    },
+    {
+      "id": "S3",
+      "description_vi": "Dây 2tr × 24 vượt trần niêm yết, chủ hụi 2 dây, không xem được sổ",
+      "me": {
+        "income_month": 30000000,
+        "debt_payment_month": 5000000,
+        "other_hui_month": 3000000,
+        "n_late_or_missed_bills_12m": 0,
+        "n_missed_bills_12m": 0,
+        "worst_late_level": "none",
+        "n_loans_12m": 0,
+        "income_stability": "stable",
+        "wallet_months": 36
+      },
+      "self_score": 80
+    }
+  ]
+}

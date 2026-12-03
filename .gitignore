@@ -1,23 +1,18 @@
 # Python
 __pycache__/
-*.py[cod]
-*$py.class
-.pytest_cache/
+*.pyc
 .venv/
-venv/
-*.egg-info/
+.pytest_cache/
 
-# Environment & Secrets
-.env
-.env.local
-.env.*.local
+# Trạng thái demo của API (SQLite sinh lúc chạy)
+api/demo_state.db
 
-# Node / Frontend (Phase 5)
-node_modules/
-.next/
-out/
+# Frontend
+web/node_modules/
+web/.next/
 
-# Archives & OS
-*.zip
-.DS_Store
-Thumbs.db
+# Không thuộc repo nộp bài (HANDOVER C-16): hệ giao thức, nhật ký phase, thư mục làm việc cũ
+PROTOCOL_SYSTEM/
+PHASE_LOGS/
+AB_WORK/
+c_sandbox/

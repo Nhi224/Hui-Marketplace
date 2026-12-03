@@ -1,154 +1,227 @@
-# ==============================================================================
-# MoMo Hụi Marketplace — Hợp đồng tham số chính sách & mô hình (Config-as-Code)
-# Đội: 23KDL (TD26-CR39PQ) · Phase 1 · Bước 1.3 (Người A)
-# Nguyên tắc: Một nguồn sự thật duy nhất; code KHÔNG chứa hằng số chính sách rời.
-# Quy ước đơn vị: Tiền = VNĐ (số nguyên), Thời gian = tháng.
-# ==============================================================================
+# =============================================================================
+# policy.yaml — MỘT NGUỒN SỰ THẬT cho mọi tham số chính sách (Bước 1.3)
+# Chủ sở hữu: đội giao thức (A+B). Sửa giá trị → tăng `version`, ghi PHASE_LOGS, chạy `python -m api.build_fixtures` và pytest.
+#
+# Lược đồ khóa: theo Lộ trình v2, Bước 1.3 (scale.A, threshold.B0, rules.notify_pot_vnd, ...).
+# Mỗi khối ghi trạng thái:
+#   [ĐÃ CHỐT]          — nhóm đã quyết (Mô hình toán, Lộ trình, sổ dự án, quyết định Trưởng nhóm).
+#   [THAM SỐ GIẢ ĐỊNH] — (nhãn lịch sử, giữ để test meta tương thích) tham số THIẾT KẾ đã chốt;
+#   lý do chọn + hệ quả kiểm được: docs/MoMo_Hui_Mathematical_Model.md §16.
+# Danh sách máy đọc được của tham số thiết kế: meta.assumed_params (test kiểm tra từng khóa tồn tại).
+# Đổi bất kỳ giá trị nào → tăng `version`, ghi PHASE_LOGS và báo mọi bên dùng (A, B, C).
+# =============================================================================
+
+version: "1.1.0"
+date: "2026-12-03"
+# Quyết định nguồn: D-01, D-02, D-03, D-06 (sổ), D-10 (đề xuất, PHASE_LOGS/PHASE_1/PROPOSED_PATCHES.md), Lô 0–2.
+
+# [ĐÃ CHỐT] P1 — POST /groups/{id}/join phải gửi đúng chuỗi này. Giữ giá trị C đang dùng trong fixtures.
+agreement_version: "v1.0-2026-12"
 
 meta:
-  project: "MoMo Hụi Marketplace"
-  team: "23KDL (TD26-CR39PQ)"
-  policy_version: "1.0.0"
-  random_state: 42
-  currency: "VND"
-  time_unit: "month"
+  money_unit: VND_int            # Tiền: VNĐ số nguyên (ARCH-00 Q8)
+  time_unit: month               # Thời gian: tháng
+  probability_range: [0.0, 1.0]
+  random_state: 42               # [ĐÃ CHỐT] seed cố định mọi nơi (Lộ trình 1.5)
+  assumed_params:                # [THAM SỐ GIẢ ĐỊNH] — test kiểm tra mọi khóa dưới đây tồn tại
+    - threshold.B0
+    - threshold.LGD
+    - threshold.PD_cap
+    - threshold.T_min
+    - threshold.T_max
+    - preprocess.eps_vnd
+    - recommend.sigma_amount
+    - recommend.sigma_duration
+    - recommend.tau_goal
+    - recommend.default_weights
+    - check.self_report.days_late_levels
+    - check.self_report.inflow_cv_levels
 
-# ------------------------------------------------------------------------------
-# 1. Sinh dữ liệu mô phỏng (Phase 2 - Bước 2.1 & 2.2)
-# ------------------------------------------------------------------------------
-data_generation:
+# -----------------------------------------------------------------------------
+# [ĐÃ CHỐT] Nhãn vỡ hụi (L8) — Mô hình toán §2.2
+# -----------------------------------------------------------------------------
+label:
+  obs_window: [1, 12]            # tháng chỉ dùng tạo đặc trưng
+  perf_window: [13, 24]          # tháng chỉ dùng tạo nhãn (chống rò rỉ)
+  default_consecutive_missed: 2  # vỡ hụi: 2 kỳ missed liên tiếp
+  default_days_late_gt: 60       #   hoặc trễ quá 60 ngày
+
+# -----------------------------------------------------------------------------
+# [ĐÃ CHỐT] Thang điểm A1 — Mô hình toán §3.6
+#   S_raw = A + PDO/ln2 · ln(odds/odds0),  S = clip(round_half_up(S_raw), 0, 100)
+# -----------------------------------------------------------------------------
+scale:
+  A: 60                          # điểm neo
+  odds0: 20                      # odds tốt/xấu tại điểm neo (PD0 = 1/21 ≈ 4,7619%)
+  PDO: 10                        # điểm cộng khi odds gấp đôi
+  clip: [0, 100]
+  pd_clamp: 1.0e-12              # kẹp PD vào (ε, 1−ε) trước khi lấy log
+
+# -----------------------------------------------------------------------------
+# [ĐÃ CHỐT] Quy ước làm tròn — QĐ-3 (Lô 0), QĐ-L2-5 (Lô 2), D-10
+# -----------------------------------------------------------------------------
+rounding:
+  method: half_up                # Score, ngưỡng T, gap: làm tròn nửa lên (không dùng round() của Python)
+  apply_to: [score, threshold, gap]
+  feature_points_display: largest_remainder   # điểm thành phần hiển thị nguyên, tổng luôn bằng Score
+  money: floor_int               # c_max và mọi số tiền suy ra: floor về VNĐ nguyên
+
+# -----------------------------------------------------------------------------
+# [ĐÃ CHỐT] Tiền xử lý và huấn luyện Risk — Mô hình toán §1.2, §2.4, §3.3–3.5, §10.1; PX-01 §7.1
+# -----------------------------------------------------------------------------
+preprocess:
+  on_time_beta: {alpha: 4, beta: 1}      # làm trơn Beta cho on_time_rate_s (prior mean 0,8)
+  winsorize_pct: [1, 99]                 # fit trên train, áp nguyên cho valid/test
+  winsorize_fit_on: train
+  burden_ratio_cap: 3
+  buffer_months_cap: 12
+  eps_vnd: 1                             # [ĐÃ CHỐT] ε chống chia 0 (VNĐ) cho burden_ratio, buffer_months
+  n_bins: [3, 6]
+  iv_range: [0.02, 0.5]                  # IV > 0,5 phải soát rò rỉ nhãn
+  corr_threshold: 0.7
+  cv_folds: 5
+  split: {train: 0.6, valid: 0.2, test: 0.2, stratify: true}
+  calibration:
+    method: platt                        # bảo toàn tính cộng tuyến tính của scorecard (a > 0)
+    fit_on: valid
+    isotonic_only_if_valid_n_ge: 1000    # và Platt vẫn lệch (chỉ đối chiếu)
+  woe_sign_convention: good_over_bad     # log-odds Good/Bad; sklearn y=1 là Bad → đổi dấu β0, βj
+  excluded_features: [age, gender, region]
+
+# -----------------------------------------------------------------------------
+# Ngưỡng A3 — Mô hình toán §4.3–4.8; D-10
+#   EAD_{g,k} = c(N−k); PD_max = min(PD_cap, B0/(EAD·LGD)), kỳ cuối EAD=0 → PD_cap;
+#   hazard không đổi qua M = N·p tháng → PD_12; T_raw = S(PD_12); T = clip(round_half_up(T_raw), T_min, T_max)
+# -----------------------------------------------------------------------------
+threshold:
+  B0: 300000                     # [ĐÃ CHỐT §16.3] VNĐ/chỗ; ngưỡng lưới dây phổ biến phủ 35–84; ×2 ⇒ ngưỡng −10 điểm. Lưới backtest: mở rộng X5
+  LGD: 0.6                       # [ĐÃ CHỐT §16.3] theo cơ chế P3; chỉ tác động qua B0/LGD
+  PD_cap: 0.30                   # [ĐÃ CHỐT §16.3] chỉ ràng buộc khi EAD < 1,67tr và kỳ cuối
+  T_min: 35                      # [ĐÃ CHỐT §16.3] sàn ⇔ PD12 ≈ 22%
+  T_max: 90                      # [ĐÃ CHỐT §16.3] trần niêm yết ⇔ PD12 ≈ 0,62%
+  exposure: worst_slot           # [ĐÃ CHỐT] T_g dùng EAD_{g,1} = c(N−1)
+  last_slot_branch: pd_cap_then_hazard   # [ĐÃ CHỐT] D-10: không trả thẳng T_min (1tr×24 kỳ 24 → 40)
+  listing_rule: raw_le_T_max     # [ĐÃ CHỐT] L7: niêm yết khi T_raw(kỳ 1) ≤ T_max, kiểm trên giá trị CHƯA làm tròn
+  max_contribution:
+    use: suggestion_only         # [ĐÃ CHỐT] D-10: chỉ gợi ý ở /threshold/preview và /check, không lọc cứng
+    effective_score_cap: T_max   # S_eff = min(S, T_max)
+
+# -----------------------------------------------------------------------------
+# [ĐÃ CHỐT] Eligibility (L6) — D-10, Mô hình toán §5, PRD §4.2
+# -----------------------------------------------------------------------------
+eligibility:
+  rule_order: [CLOSED, ALREADY_JOINED, FULL, MAX_GROUPS, AFFORDABILITY, SCORE_BELOW, THIN_FILE]
+  max_active_groups: 3           # MAX_GROUPS khi active_groups ≥ 3
+  max_burden: 0.30               # AFFORDABILITY khi (nghĩa vụ + Σ góp hụi/tháng + c/p) / thu nhập > 0,30
+  burden_boundary_inclusive: true      # đúng 30% là đạt
+  missing_inflow_reason: AFFORDABILITY # thu nhập thiếu hoặc ≤ 0 → NOT_ELIGIBLE · AFFORDABILITY
+  score_boundary_inclusive: true       # S = T → đạt
+  thin_file:
+    tenure_lt: 3                 # tuổi tài khoản < 3 tháng
+    payment_periods_lt: 3        # hoặc < 3 kỳ thanh toán quan sát được
+    fallback_when_no_payment_periods: tenure_only   # luồng tự khai /check
+    review_if_T_gt: 50           # so với T_eff = threshold(c, N, p, slot=k); k mặc định 1
+  near_miss_gap: 10              # khu "gần đủ": chỉ trượt SCORE_BELOW và gap ≤ 10
+  http_status:                   # dùng ở POST /groups/{id}/join (PX-02 §8.1)
+    ALREADY_JOINED: 409
+    other_not_eligible: 422
+    success: 201
+
+# -----------------------------------------------------------------------------
+# Đề xuất (Thuật toán B) — Mô hình toán §6–8, §10.4
+# -----------------------------------------------------------------------------
+recommend:
+  K: 5                           # [ĐÃ CHỐT]
+  mmr_lambda: 0.7                # [ĐÃ CHỐT]
+  sigma_amount: 0.6931471805599453   # [THIẾT KẾ ĐẦY ĐỦ — mở rộng X2] ln 2 (không gian log của mức góp)
+  sigma_duration: 4              # [THIẾT KẾ ĐẦY ĐỦ — mở rộng X2] tháng
+  tau_goal: 3                    # [THIẾT KẾ ĐẦY ĐỦ — mở rộng X2] tháng
+  safe_sigmoid_scale: 5          # [ĐÃ CHỐT] f_safe = σ((S − T_eff)/5), dùng cùng T_eff với Eligibility
+  qual_weights: {organizer_margin: 0.5, fill: 0.5}   # [ĐÃ CHỐT]
+  f_seg: {laplace_alpha: 1, normalize_by_max: false} # [ĐÃ CHỐT tạm] giữ Laplace; xét lại ở Bước 4.4 (QĐ-L2-4)
+  components: [amt, dur, goal, safe, qual, seg]
+  default_weights:               # [THIẾT KẾ ĐẦY ĐỦ — mở rộng X2] chia đều; w_s theo phân khúc: X1
+    amt: 0.16666666666666666
+    dur: 0.16666666666666666
+    goal: 0.16666666666666666
+    safe: 0.16666666666666666
+    qual: 0.16666666666666666
+    seg: 0.16666666666666666
+  weight_grid_step: 0.1          # [ĐÃ CHỐT] lưới trên simplex, tối đa NDCG@5 trên valid
+  mmr_similarity: {same_both: 1.0, same_one: 0.5, none: 0.0}   # [ĐÃ CHỐT]
+  reasons_per_item: 2            # [ĐÃ CHỐT]
+  use_cmax_as_filter: false      # [ĐÃ CHỐT] D-10
+  segments:                      # [ĐÃ CHỐT]
+    k_range: [3, 6]
+    n_init: 20
+    bootstrap: 10
+    ari_min: 0.8
+    min_cluster_share: 0.05
+    excluded_features: [score, pd, risk_features]   # không đưa rủi ro vào phân khúc
+  profile:                       # recommend_for_profile cho khách /check
+    k: 3
+    thin_profile_max_T: 50
+
+# -----------------------------------------------------------------------------
+# [ĐÃ CHỐT] Luật chơi dạng cấu hình (L1–L9, P1–P4) — Lộ trình 1.8, PRD §4–5
+# -----------------------------------------------------------------------------
+rules:
+  hui_type: khong_lai            # L1
+  shares_per_member: 1           # L2
+  allowed_period_m: [0.5, 1.0]   # L2
+  organizer_slot: 1              # L4
+  slot_order: join_order         # L5 (Should: chọn kỳ theo T_{g,k})
+  notify_pot_vnd: 100000000      # P2: bát ≥ 100 triệu
+  notify_organizer_groups_ge: 2  # P2: chủ hụi tổ chức ≥ 2 dây
+  notify_blocks_listing: false   # P2: chỉ nhắc, không chặn
+  default_cover: organizer       # P3
+  platform_covers: false         # P3: MoMo không bồi hoàn
+  withdrawal: terms_only         # P4
+  simulated_money_only: true     # L9
+
+# -----------------------------------------------------------------------------
+# Luồng "Kiểm tra dây hụi của bạn" — sổ D-06, PRD §6, QĐ-L2-7
+# -----------------------------------------------------------------------------
+check:
+  store_input: false             # [ĐÃ CHỐT] không lưu
+  log_input: false               # [ĐÃ CHỐT] không ghi log nội dung form
+  supported_hui_types: [khong_lai]       # [ĐÃ CHỐT] QĐ-L2-7: tạm khóa "có lãi"; thêm "co_lai" vào đây khi mở rộng
+  unsupported_hui_type_status: 422       # [ĐÃ CHỐT] trả lỗi kèm thông báo "hiện chỉ phân tích hụi không lãi"
+  red_flags:
+    order: [INTEREST_ABOVE_CAP, NO_WRITTEN_AGREEMENT, NO_LEDGER_ACCESS, UBND_NOTICE_REQUIRED, ABOVE_T_MAX, SLOT_SCORE_GAP]
+    max_interest_pct_year: 20    # [ĐÃ CHỐT] cờ 1: lãi hoặc thưởng hứa hẹn > 20%/năm
+  self_report:                   # ánh xạ tự khai → đặc trưng scorecard (PX-01 §7.4)
+    assumed_periods: 12          # [ĐÃ CHỐT]
+    days_late_levels: {none: 0, lt30: 15, d30_60: 45, gt60: 75}       # [ĐÃ CHỐT §16.6] điểm giữa khoảng
+    inflow_cv_levels: {stable: 0.1, medium: 0.3, volatile: 0.6}       # [ĐÃ CHỐT §16.6]
+    label_vi: "Điểm tham khảo, dữ liệu tự khai"
+
+# -----------------------------------------------------------------------------
+# [ĐÃ CHỐT] Ngưỡng kiểm định nội bộ và quy mô dữ liệu mô phỏng — Mô hình toán §2.3, §11; PX-01 §9
+# (mục tiêu nội bộ, KHÔNG phải kết quả đã đạt)
+# -----------------------------------------------------------------------------
+validation:
+  auc_min: 0.75
+  ece_max: 0.03
+  ece_bins: 10
+  psi_max: 0.1
+  ari_min: 0.8
+  sign_match_required: 1.0
+  default_rate_target: 0.08
+  default_rate_tolerance: 0.01
+  median_user_eligible_share: [0.4, 0.6]   # mục tiêu hiệu chỉnh B0 (Bước 3.5)
+  b0_grid_vnd: [100000, 200000, 300000, 400000, 500000, 600000, 700000, 800000, 900000, 1000000]
+  ndcg_k: 5
+  eligibility_violations_max: 0
+
+data_sim:
   n_users: 5000
   n_groups: 150
-  n_months: 24                  # Tổng lịch sử thanh toán mỗi người dùng (tháng)
-  target_default_rate: 0.08     # Mục tiêu tỷ lệ vỡ nợ chung (~8%), hiệu chỉnh qua gamma_0
-  edge_cases:
-    thin_file_ratio: 0.10       # 10% hồ sơ mỏng (tenure_months < 3)
-    missing_inflow_ratio: 0.05  # 5% thiếu inflow_month_avg
-    outlier_ratio: 0.02         # 2% ngoại lai
-
-# ------------------------------------------------------------------------------
-# 2. Cửa sổ quan sát, cửa sổ kết quả & định nghĩa nhãn vỡ nợ (L8)
-# ------------------------------------------------------------------------------
-label:
-  obs_window: [1, 12]           # Tháng 1..12: chỉ dùng tạo đặc trưng (chống leakage)
-  perf_window: [13, 24]         # Tháng 13..24: chỉ dùng tạo nhãn kết quả
-  consecutive_missed_ge: 2      # Vỡ hụi khi có >= 2 kỳ liên tiếp status == "missed"
-  days_late_gt: 60              # Hoặc trễ > 60 ngày (L8)
-  good_value: 0                 # Good: không vỡ hụi trong perf_window
-  bad_value: 1                  # Bad: vỡ hụi trong perf_window
-
-# ------------------------------------------------------------------------------
-# 3. Đặc trưng rủi ro & tiền xử lý (Phase 2 - Bước 2.4)
-# ------------------------------------------------------------------------------
-features:
-  beta_smoothing:
-    alpha: 4                    # Prior Beta cho on_time_rate_s (prior mean = 4/5 = 0.8)
-    beta: 1
-  winsorize_quantiles: [0.01, 0.99]  # Fit trên train, áp dụng cho valid/test
-  caps:
-    burden_ratio: 3.0           # Trần tỷ lệ nghĩa vụ / inflow
-    buffer_months: 12.0         # Trần số tháng đệm thanh khoản
-  eps: 1.0e-6                   # Hằng số kỹ thuật tránh chia 0
-  excluded_sensitive_cols: ["age", "gender", "region"]
-
-# ------------------------------------------------------------------------------
-# 4. Huấn luyện, binning WoE, hiệu chỉnh & kiểm định Risk Model (Phase 3)
-# ------------------------------------------------------------------------------
-model:
-  split:
-    train: 0.60
-    valid: 0.20
-    test: 0.20                  # Khóa đến Bước 3.7
-    stratify: true
-    random_state: 42
-  binning:
-    n_bins_min: 3
-    n_bins_max: 6
-    monotonic_trend: "auto_asc_desc"
-    iv_min: 0.02                # Dưới 0.02: tín hiệu yếu
-    iv_max: 0.50                # Trên 0.50: rà rò rỉ nhãn / overfit
-    corr_max: 0.70              # Ngưỡng lọc đa cộng tuyến |rho| > 0.70
-  logistic_regression:
-    penalty: "l2"
-    cv_folds: 5
-    scoring: "roc_auc"
-  calibration:
-    method: "sigmoid"           # Platt scaling (affine log-odds, bảo toàn scorecard)
-    n_bins_ece: 10
-    max_ece_target: 0.03
-  validation_targets:
-    min_auc: 0.75
-    max_psi_seeds: 0.10
-    sign_match_ratio: 1.0       # 100% cùng chiều tác động với truth.json
-
-# ------------------------------------------------------------------------------
-# 5. Thang điểm Hụi Score (Thuật toán A1–A2)
-# ------------------------------------------------------------------------------
-scale:
-  A: 60                         # Điểm neo tại odds0
-  odds0: 20                     # Odds tốt/xấu tại điểm neo (PD_0 = 1/21 ≈ 4.7619%)
-  PDO: 10                       # Số điểm tăng khi odds tốt/xấu tăng gấp đôi
-  clip: [0, 100]                # Miền điểm hợp lệ [0, 100]
-
-# ------------------------------------------------------------------------------
-# 6. Điểm tối thiểu theo tổn thất kỳ vọng (Thuật toán A3)
-# ------------------------------------------------------------------------------
-threshold:
-  B0: 300000                    # [THAM SỐ GIẢ ĐỊNH KHỞI ĐẦU] VNĐ/chỗ ngồi; hiệu chỉnh ở Bước 3.5
-  B0_grid: [100000, 200000, 300000, 400000, 500000, 600000, 750000, 1000000]
-  target_median_eligible_rate: [0.40, 0.60]  # Người trung vị đủ điều kiện 40–60% số dây
-  LGD: 0.60                     # Tỷ lệ tổn thất khi vỡ nợ (0..1)
-  PD_cap: 0.30                  # Trần xác suất vỡ nợ tối đa (cũng dùng cho kỳ cuối EAD=0)
-  T_min: 35                     # Sàn hiển thị ngưỡng điểm
-  T_max: 90                     # Trần niêm yết (chặn nếu T_raw > T_max)
-  exposure: "worst_slot"        # Mặc định dùng kỳ 1: EAD_g = c_g * (N_g - 1)
-
-# ------------------------------------------------------------------------------
-# 7. Luật Eligibility (Thuật toán A4)
-# ------------------------------------------------------------------------------
-eligibility:
-  max_burden: 0.30              # Tổng nghĩa vụ (VNĐ/tháng) / dòng tiền vào (VNĐ/tháng) <= 30%
-  max_active_groups: 3          # Phải có active_groups < 3 mới được tham gia thêm
-  thin_file:
-    tenure_lt: 3                # Tuổi tài khoản < 3 tháng
-    periods_lt: 3               # Hoặc < 3 kỳ thanh toán quan sát
-    review_if_T_gt: 50          # Hồ sơ mỏng & T_{g,k} > 50 -> REVIEW_REQUIRED
-  near_miss_max_gap: 10         # Chỉ trượt SCORE_BELOW với 0 < (T - S) <= 10
-
-# ------------------------------------------------------------------------------
-# 8. Đề xuất & phân khúc (Thuật toán B — dùng chung từ 1 nguồn sự thật)
-# ------------------------------------------------------------------------------
-recommend:
-  K: 5
-  mmr_lambda: 0.7
-  sigma_amount: 0.693147        # ln(2)
-  sigma_duration: 4             # tháng
-  tau_goal: 3                   # tháng
-  safe_sigmoid_scale: 5
-  quality_weights:
-    organizer: 0.5
-    fill_rate: 0.5
-  laplace_alpha: 1
-  kmeans:
-    k_range: [3, 4, 5, 6]
-    n_init: 20
-    random_state: 42
-    bootstrap_runs: 10
-    min_ari: 0.80
-  grid_weight_step: 0.1
-
-# ------------------------------------------------------------------------------
-# 9. Luật chơi hụi & quy định nền tảng (L1–L9, P1–P4 · NĐ 19/2019/NĐ-CP)
-# ------------------------------------------------------------------------------
-rules:
-  hui_type: "khong_lai"                  # L1: Hụi không lãi, không hoa hồng
-  shares_per_member: 1                   # L2: Mỗi thành viên giữ đúng 1 phần
-  allowed_period_months: [0.5, 1.0]      # L2: Độ dài kỳ p (0.5 hoặc 1 tháng)
-  organizer_slot: 1                      # L4: Chủ hụi nhận kỳ 1 mặc định (S_{o_g} >= T_{g,1})
-  slot_order: "join_order"               # L5: Must = join_order; Should = slot_select
-  require_agreement_version: true        # P1: POST /join bắt buộc khớp agreement_version
-  notify_pot_vnd: 100000000              # P2: Cờ nhắc UBND xã khi N*c >= 100.000.000 VNĐ
-  notify_organizer_groups_ge: 2          # P2: Hoặc chủ hụi tổ chức >= 2 dây
-  default_cover: "organizer"             # P3: Chủ hụi nộp thay phần thành viên vỡ hụi
-  platform_covers: false                 # P3: MoMo là nền tảng, KHÔNG giữ tiền, KHÔNG nộp thay
-  withdrawal: "terms_only"               # P4: Chỉ hiển thị điều khoản rút khỏi dây
+  n_months: 24
+  n_interactions_approx: 30000
+  thin_file_share: 0.10
+  missing_inflow_share: 0.05
+  outlier_share: 0.02
+  contribution_levels: [100000, 200000, 500000, 1000000, 2000000, 5000000]
+  n_slots_levels: [6, 10, 12, 15, 20, 24]
+  period_levels: [0.5, 1.0]

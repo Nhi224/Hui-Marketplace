@@ -1,201 +1,104 @@
-"""
-Phase 3 · Bước 3.4 (Người A): Hàm điểm tối thiểu T_g, T_{g,k} và hàm ngược c^{max}(S, N, p).
+"""Hợp đồng công thức ngưỡng A3 (Mô hình toán §4.1–4.8; quyết định D-10). [AB-mới]
 
-Đặc điểm:
-- Hàm thuần, công thức đóng, tất định, đọc tham số từ policy.yaml.
-- Xử lý nhánh biên k = N_g (EAD = 0): PD^{max}_{g,N} = PD_{cap}, không chia cho 0.
-- Luật chặn niêm yết kiểm tra trên giá trị thô T^{raw} > T_{max} (trước round/clip).
+    EAD_{g,k} = c(N − k)
+    PD_max    = min(PD_cap, B0 / (EAD·LGD));  kỳ cuối k = N (EAD = 0) → PD_cap   (nhánh giải tích, không chia 0)
+    h         = 1 − (1 − PD_max)^(1/M),  M = N·p
+    PD_12     = 1 − (1 − h)^12
+    T_raw     = S(PD_12)                           — liên tục; CHỈ dùng cho can_list và trường t_raw
+    T         = clip(round_half_up(T_raw), T_min, T_max)   — nguyên; dùng cho Eligibility, gap, T_by_slot, f_safe, UI
+
+Tên biến theo chân trời (Mô hình toán §13.2): pd_max_lifetime, hazard_monthly, pd_max_12m.
+Bước 3.4 (Phase 3) giữ nguyên chữ ký các hàm này và thêm build_group_thresholds().
 """
 
 from __future__ import annotations
 
-import argparse
 import math
-from pathlib import Path
 from typing import Any
 
-import numpy as np
-import pandas as pd
+from huiscore.rounding import round_half_up
+from models import ThresholdResult
 
-from huiscore.config import load_policy
-
-
-def pd_to_score_raw(pd_val: float, policy: dict[str, Any] | None = None) -> float:
-    """Ánh xạ ngược từ PD 12 tháng sang điểm liên tục trước round/clip (A1)."""
-    cfg = policy if policy is not None else load_policy()
-    scale = cfg["scale"]
-    A = float(scale["A"])
-    odds0 = float(scale["odds0"])
-    PDO = float(scale["PDO"])
-
-    pd_clamped = min(max(float(pd_val), 1e-12), 1.0 - 1e-12)
-    odds = (1.0 - pd_clamped) / pd_clamped
-    return A + (PDO / math.log(2.0)) * math.log(odds / odds0)
+Policy = dict[str, Any]
 
 
-def score_to_pd(score_val: float, policy: dict[str, Any] | None = None) -> float:
-    """Ánh xạ từ Hụi Score S sang PD 12 tháng (A1)."""
-    cfg = policy if policy is not None else load_policy()
-    scale = cfg["scale"]
-    A = float(scale["A"])
-    odds0 = float(scale["odds0"])
-    PDO = float(scale["PDO"])
-
-    exponent = (float(score_val) - A) * math.log(2.0) / PDO
-    return 1.0 / (1.0 + odds0 * math.exp(exponent))
+def _factor(P: Policy) -> float:
+    return P["scale"]["PDO"] / math.log(2)
 
 
-def threshold(
-    c: int,
-    N: int,
-    p: float,
-    slot: int | None = None,
-    policy: dict[str, Any] | None = None,
-    b0_override: float | None = None,
-) -> dict[str, Any]:
-    """
-    Tính điểm tối thiểu T_g (hoặc T_{g,k} tại kỳ nhận slot) theo tổn thất kỳ vọng (A3).
-    """
-    cfg = policy if policy is not None else load_policy()
-    th_cfg = cfg["threshold"]
-    rules_cfg = cfg["rules"]
-
-    B0 = float(b0_override if b0_override is not None else th_cfg["B0"])
-    LGD = float(th_cfg["LGD"])
-    PD_cap = float(th_cfg["PD_cap"])
-    T_min = int(th_cfg["T_min"])
-    T_max = int(th_cfg["T_max"])
-    notify_pot = int(rules_cfg["notify_pot_vnd"])
-
-    k = 1 if slot is None else int(slot)
-    if N < 2:
-        raise ValueError(f"Số phần N phải >= 2, nhận N={N}")
-    if c <= 0 or p <= 0:
-        raise ValueError(f"Mức góp c và kỳ p phải > 0, nhận c={c}, p={p}")
-    if not (1 <= k <= N):
-        raise ValueError(f"Kỳ nhận slot={k} phải nằm trong [1, {N}]")
-
-    ead = int(c) * (int(N) - k)
-    if k < N and ead > 0:
-        pd_max_lifetime = min(PD_cap, B0 / (float(ead) * LGD))
-    else:
-        # Nhánh giải tích tại kỳ cuối k = N (EAD = 0)
-        pd_max_lifetime = PD_cap
-
-    M_g = float(N) * float(p)
-    hazard_monthly = 1.0 - (1.0 - pd_max_lifetime) ** (1.0 / M_g)
-    pd_max_12m = 1.0 - (1.0 - hazard_monthly) ** 12.0
-
-    t_raw = pd_to_score_raw(pd_max_12m, cfg)
-    t_clipped = int(min(max(round(t_raw), T_min), T_max))
-
-    return {
-        "ead": ead,
-        "pd_max_lifetime": float(pd_max_lifetime),
-        "hazard_monthly": float(hazard_monthly),
-        "pd_max_12m": float(pd_max_12m),
-        "threshold_raw": float(t_raw),
-        "threshold": t_clipped,
-        "can_list": bool(t_raw <= float(T_max)),
-        "notify_required": bool(int(N) * int(c) >= notify_pot),
-    }
+def score_from_pd(pd: float, P: Policy) -> float:
+    """A1, giá trị liên tục (chưa làm tròn)."""
+    eps = P["scale"]["pd_clamp"]
+    pd = min(max(float(pd), eps), 1 - eps)
+    return P["scale"]["A"] + _factor(P) * math.log(((1 - pd) / pd) / P["scale"]["odds0"])
 
 
-def max_contribution(
-    S: int | float,
-    N: int,
-    p: float,
-    slot: int = 1,
-    policy: dict[str, Any] | None = None,
-    b0_override: float | None = None,
-) -> int:
-    """
-    Hàm ngược c^{max}(S, N, p): mức góp tối đa (VNĐ) để dây đạt ngưỡng niêm yết với điểm S.
-    """
-    cfg = policy if policy is not None else load_policy()
-    th_cfg = cfg["threshold"]
-
-    B0 = float(b0_override if b0_override is not None else th_cfg["B0"])
-    LGD = float(th_cfg["LGD"])
-    PD_cap = float(th_cfg["PD_cap"])
-    T_min = float(th_cfg["T_min"])
-    T_max = float(th_cfg["T_max"])
-
-    if float(S) < T_min or N <= int(slot) or N <= 1 or LGD <= 0.0 or p <= 0.0:
-        return 0
-
-    s_eff = min(float(S), T_max)
-    M_g = float(N) * float(p)
-    pd_12 = score_to_pd(s_eff, cfg)
-    pd_m = 1.0 - (1.0 - pd_12) ** (M_g / 12.0)
-
-    if pd_m <= 0.0 or pd_m > PD_cap:
-        return 0
-
-    c_max = B0 / (pd_m * LGD * float(N - int(slot)))
-    return int(math.floor(c_max))
+def pd_from_score(s: float, P: Policy) -> float:
+    return 1 / (1 + P["scale"]["odds0"] * math.exp((float(s) - P["scale"]["A"]) / _factor(P)))
 
 
-def build_reference_group_grid() -> pd.DataFrame:
-    """Tạo lưới cấu hình dây chuẩn (dùng khi chưa có hui_groups.parquet từ B)."""
-    c_vals = [100_000, 200_000, 500_000, 1_000_000, 2_000_000, 5_000_000]
-    n_vals = [6, 10, 12, 15, 20, 24]
-    p_vals = [0.5, 1.0]
-    rows = []
-    gid = 1
-    for c in c_vals:
-        for n in n_vals:
-            for p in p_vals:
-                rows.append({"group_id": gid, "contribution": c, "n_slots": n, "period_m": p})
-                gid += 1
-    return pd.DataFrame(rows)
+def score_int(score_raw: float, P: Policy) -> int:
+    lo, hi = P["scale"]["clip"]
+    return int(min(hi, max(lo, round_half_up(score_raw))))
 
 
-def build_group_thresholds(
-    groups_path: str | Path = "data/raw/hui_groups.parquet",
-    output_path: str | Path = "artifacts/group_thresholds.parquet",
-    policy_path: str | Path | None = None,
-) -> pd.DataFrame:
-    """Tính bảng ngưỡng cho toàn bộ dây hụi (hoặc lưới chuẩn nếu chưa có file từ B)."""
-    cfg = load_policy(policy_path)
-    g_path = Path(groups_path)
-    groups_df = pd.read_parquet(g_path) if g_path.exists() else build_reference_group_grid()
-
-    records: list[dict[str, Any]] = []
-    for row in groups_df.itertuples(index=False):
-        c = int(row.contribution)
-        N = int(row.n_slots)
-        p = float(row.period_m)
-        res = threshold(c, N, p, slot=1, policy=cfg)
-        records.append(
-            {
-                "group_id": int(row.group_id),
-                "contribution": c,
-                "n_slots": N,
-                "period_m": p,
-                **res,
-            }
-        )
-
-    out_df = pd.DataFrame(records)
-    out_file = Path(output_path)
-    out_file.parent.mkdir(parents=True, exist_ok=True)
-    out_df.to_parquet(out_file, index=False)
-    return out_df
+def _validate(c: int, N: int, p: float, slot: int) -> None:
+    if N < 2 or p <= 0 or c <= 0 or not (1 <= slot <= N):
+        raise ValueError(f"Tham số dây không hợp lệ: c={c}, N={N}, p={p}, slot={slot}")
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Tính bảng ngưỡng T_g cho dây hụi (Bước 3.4).")
-    parser.add_argument("--groups", type=str, default="data/raw/hui_groups.parquet")
-    parser.add_argument("--output", type=str, default="artifacts/group_thresholds.parquet")
-    args = parser.parse_args()
-
-    df = build_group_thresholds(groups_path=args.groups, output_path=args.output)
-    print(
-        f"[3.4] Đã xuất {args.output}: {len(df)} cấu hình dây, "
-        f"can_list={int(df['can_list'].sum())}/{len(df)}."
+def threshold_detail(c: int, N: int, p: float = 1.0, slot: int = 1, P: Policy | None = None) -> ThresholdResult:
+    _validate(c, N, p, slot)
+    T = P["threshold"]
+    ead = int(c) * (int(N) - int(slot))
+    pd_max_lifetime = T["PD_cap"] if ead == 0 else min(T["PD_cap"], T["B0"] / (ead * T["LGD"]))
+    months = N * p
+    hazard_monthly = 1 - (1 - pd_max_lifetime) ** (1 / months)
+    pd_max_12m = 1 - (1 - hazard_monthly) ** 12
+    t_raw = score_from_pd(pd_max_12m, P)
+    t_int = int(min(T["T_max"], max(T["T_min"], round_half_up(t_raw))))
+    return ThresholdResult(
+        c=c, n_slots=N, period_m=p, slot=slot, ead=ead, pd_max_lifetime=pd_max_lifetime,
+        hazard_monthly=hazard_monthly, pd_max_12m=pd_max_12m, t_raw=t_raw, threshold=t_int,
     )
 
 
-if __name__ == "__main__":
-    main()
+def threshold_raw(c: int, N: int, p: float = 1.0, slot: int = 1, P: Policy | None = None) -> float:
+    return threshold_detail(c, N, p, slot, P).t_raw
+
+
+def threshold(c: int, N: int, p: float = 1.0, slot: int = 1, P: Policy | None = None) -> int:
+    return threshold_detail(c, N, p, slot, P).threshold
+
+
+def threshold_curve(c: int, N: int, p: float = 1.0, P: Policy | None = None) -> list[int]:
+    """T_{g,k} cho k = 1..N (không tăng theo k)."""
+    return [threshold(c, N, p, k, P) for k in range(1, N + 1)]
+
+
+def can_list(c: int, N: int, p: float, P: Policy) -> bool:
+    """L7: niêm yết được khi T_raw kỳ 1 ≤ T_max (kiểm trên giá trị CHƯA làm tròn, CHƯA kẹp)."""
+    return threshold_raw(c, N, p, 1, P) <= P["threshold"]["T_max"]
+
+
+def notify_required(c: int, N: int, organizer_groups: int, P: Policy) -> bool:
+    """P2: bát ≥ notify_pot_vnd hoặc chủ hụi tổ chức ≥ notify_organizer_groups_ge dây (tính cả dây này). Không chặn niêm yết."""
+    R = P["rules"]
+    return N * c >= R["notify_pot_vnd"] or organizer_groups >= R["notify_organizer_groups_ge"]
+
+
+def max_contribution(S: float, N: int, p: float = 1.0, slot: int = 1, P: Policy | None = None) -> int:
+    """Hàm ngược c_max (Mô hình toán §4.8, D-10). VNĐ nguyên, làm tròn xuống.
+
+    Trả 0 khi N ≤ 1, p ≤ 0, slot ∉ [1, N), S < T_min, PD_M ≤ 0 hoặc PD_M > PD_cap.
+    Bất biến (đã test): can_list(c_max) và threshold(c_max) ≤ min(S, T_max).
+    CHỈ dùng để gợi ý (/threshold/preview, /check); KHÔNG dùng làm bộ lọc cứng (policy › recommend.use_cmax_as_filter = false).
+    """
+    T = P["threshold"]
+    if N <= 1 or p <= 0 or not (1 <= slot < N) or S < T["T_min"]:
+        return 0
+    s_eff = min(float(S), float(T["T_max"]))
+    pd_M = 1 - (1 - pd_from_score(s_eff, P)) ** (N * p / 12)
+    if pd_M <= 0 or pd_M > T["PD_cap"]:
+        return 0
+    return int(math.floor(T["B0"] / (pd_M * T["LGD"] * (N - slot))))

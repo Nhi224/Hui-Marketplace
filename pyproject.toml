@@ -1,0 +1,11 @@
+# Cấu hình pytest nằm ở pytest.ini (một chỗ duy nhất).
+
+[tool.ruff]
+line-length = 130
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["api", "huiscore", "huirec", "models"]

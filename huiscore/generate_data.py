@@ -1,448 +1,281 @@
-"""
-Phase 2 · Bước 2.1 (Người A): Sinh dữ liệu mô phỏng users, payments_monthly và truth.json.
+"""Bước 2.1 (A · PX-01 RISK): sinh users, payments_monthly, nhãn vỡ hụi và truth.json. [AB-mới]
 
-Đặc điểm thiết kế:
-- Mô hình biến ẩn (archetype -> r_u) đảm bảo tương quan nhân quả hợp lý.
-- Tách bạch cửa sổ quan sát W_obs = [1, 12] và cửa sổ kết quả W_label = [13, 24] để chống leakage.
-- Nhãn vỡ nợ Y_u sinh từ mô hình logistic với hệ số gamma_j biết trước (lưu trong truth.json).
-- Cài sẵn kịch bản biên: 10% hồ sơ mỏng, 5% thiếu inflow, 2% ngoại lai.
+Mô hình biến ẩn (Lộ trình 2.1; Mô hình toán §2.3):
+    archetype ~ Cat(π);  r_u | a ~ N(μ_a, 1)                       (rủi ro ẩn, KHÔNG đưa vào đặc trưng)
+    ln(inflow_u) ~ N(μ_inc − 0,3·r_u, 0,5²)
+    P(trễ_{u,t}) = σ(α0 + α1·r_u + α2·burden_u + ε_t)              (tháng 1–12)
+    P(Y_u = 1)   = σ(γ0 + Σ_j γ_j·x̃_uj + 0,5·r_u),  x̃ = đặc trưng tháng 1–12 đã chuẩn hóa
+    γ0 tìm bằng chia đôi để tỷ lệ vỡ hụi ≈ 8%; hành vi tháng 13–24 sinh THEO nhãn (chống rò rỉ).
+Kịch bản biên: 10% hồ sơ mỏng (tenure < 3), 5% thiếu thu nhập, 2% ngoại lai.
+
+Chạy:  python -m huiscore.generate_data            (ở gốc repo)
+       python -m huiscore.generate_data --seed 7 --out data/raw_seed7   (seed khác cho kiểm PSI ở 3.7)
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import brentq
-from scipy.special import expit
 
 from huiscore.config import load_policy
-from models import PaymentMonthlyRecord, UserRecord
+from huiscore.features import FEATURES, default_label, risk_features
 
-ARCHETYPES: tuple[str, ...] = ("low_risk", "moderate_risk", "elevated_risk", "high_risk")
-ARCHETYPE_PROBS: np.ndarray = np.array([0.35, 0.35, 0.20, 0.10], dtype=float)
-ARCHETYPE_MU: np.ndarray = np.array([-1.2, -0.2, 0.7, 1.5], dtype=float)
-
-# Hệ số thật gamma_j trên đặc trưng chuẩn hóa từ W_obs (dự báo Y = 1: vỡ nợ)
-TRUE_GAMMA: dict[str, float] = {
-    "on_time_rate_s": -0.55,
-    "max_days_late_12m": 0.35,
-    "n_missed_12m": 0.45,
-    "log_inflow": -0.30,
-    "inflow_cv": 0.25,
-    "burden_ratio": 0.45,
-    "buffer_months": -0.35,
-    "tenure_months": -0.25,
-}
-
-ALPHA_PARAMS: dict[str, float] = {
-    "alpha_0": -2.30,
-    "alpha_1": 0.75,
-    "alpha_2": 1.20,
-    "time_noise_sd": 0.25,
-}
+# ----------------------------------------------------------------------------- tham số bộ sinh (ghi vào truth.json)
+ARCHETYPES = ["on_dinh", "tich_luy", "tieu_thuong", "thu_nhap_thap", "rui_ro"]   # theo thứ tự μ tăng dần
 
 
-def _simulate_latent_users(
-    rng: np.random.Generator, policy: dict[str, Any]
-) -> pd.DataFrame:
-    """Sinh thuộc tính cơ sở của 5.000 người dùng từ biến rủi ro ẩn r_u."""
-    dg = policy["data_generation"]
-    n_users = int(dg["n_users"])
-    thin_ratio = float(dg["edge_cases"]["thin_file_ratio"])
-    missing_ratio = float(dg["edge_cases"]["missing_inflow_ratio"])
-    outlier_ratio = float(dg["edge_cases"]["outlier_ratio"])
-
-    arch_idx = rng.choice(len(ARCHETYPES), size=n_users, p=ARCHETYPE_PROBS)
-    archetypes = np.array(ARCHETYPES)[arch_idx]
-    r_u = rng.normal(loc=ARCHETYPE_MU[arch_idx], scale=1.0)
-
-    # Dòng tiền thật (VNĐ/tháng) ~ Lognormal phụ thuộc r_u
-    mu_inc = float(np.log(15_000_000))
-    inflow_true = np.maximum(
-        2_000_000,
-        np.round(np.exp(rng.normal(loc=mu_inc - 0.3 * r_u, scale=0.5))),
-    ).astype(np.int64)
-
-    # Tuổi tài khoản: 10% hồ sơ mỏng (1..2 tháng), 90% từ 3..60 tháng
-    n_thin = int(round(n_users * thin_ratio))
-    thin_mask = np.zeros(n_users, dtype=bool)
-    thin_mask[rng.choice(n_users, size=n_thin, replace=False)] = True
-
-    tenure = np.empty(n_users, dtype=np.int64)
-    tenure[thin_mask] = rng.integers(1, 3, size=n_thin)
-    non_thin_raw = np.round(24.0 - 4.0 * r_u[~thin_mask] + rng.normal(0.0, 12.0, size=n_users - n_thin))
-    tenure[~thin_mask] = np.clip(non_thin_raw, 3, 60).astype(np.int64)
-
-    # eKYC level: tương quan thuận với tenure và nghịch nhẹ với rủi ro
-    ekyc_score = 2.2 - 0.25 * r_u + 0.5 * (~thin_mask).astype(float) + rng.normal(0.0, 0.5, size=n_users)
-    ekyc_level = np.where(ekyc_score < 1.6, 1, np.where(ekyc_score < 2.5, 2, 3)).astype(np.int64)
-
-    # Nghĩa vụ hàng tháng & đệm thanh khoản
-    dti = np.clip(expit(-1.4 + 0.35 * r_u + rng.normal(0.0, 0.35, size=n_users)), 0.02, 0.85)
-    obligations = np.maximum(100_000, np.round(inflow_true * dti)).astype(np.int64)
-
-    buf_mult = np.exp(0.3 - 0.35 * r_u + rng.normal(0.0, 0.6, size=n_users))
-    balance_avg = np.maximum(0, np.round(obligations * buf_mult)).astype(np.int64)
-
-    # Đánh dấu ngoại lai (2%) và thiếu inflow (5%) trên bản quan sát
-    outlier_mask = np.zeros(n_users, dtype=bool)
-    outlier_mask[rng.choice(n_users, size=int(round(n_users * outlier_ratio)), replace=False)] = True
-
-    missing_inflow_mask = np.zeros(n_users, dtype=bool)
-    missing_inflow_mask[rng.choice(n_users, size=int(round(n_users * missing_ratio)), replace=False)] = True
-
-    inflow_obs = inflow_true.astype(float).copy()
-    obligations_obs = obligations.copy()
-    balance_obs = balance_avg.copy()
-
-    # Áp ngoại lai lên dữ liệu quan sát
-    mult = rng.uniform(8.0, 15.0, size=outlier_mask.sum())
-    inflow_obs[outlier_mask] = np.round(inflow_obs[outlier_mask] * mult)
-    obligations_obs[outlier_mask] = np.round(obligations_obs[outlier_mask] * (mult * 0.6)).astype(np.int64)
-    balance_obs[outlier_mask] = np.round(balance_obs[outlier_mask] * mult).astype(np.int64)
-
-    inflow_obs[missing_inflow_mask] = np.nan
-
-    return pd.DataFrame(
-        {
-            "user_id": np.arange(1, n_users + 1, dtype=np.int64),
-            "tenure_months": tenure,
-            "ekyc_level": ekyc_level,
-            "inflow_month_avg": pd.array(inflow_obs, dtype="Float64"),
-            "obligations_month": obligations_obs,
-            "balance_avg": balance_obs,
-            "archetype": archetypes,
-            "latent_r_u": r_u,
-            "latent_inflow_true": inflow_true,
-            "latent_missing_inflow": missing_inflow_mask,
-        }
-    )
+@dataclass
+class RiskGenParams:
+    pi: list[float] = field(default_factory=lambda: [0.30, 0.25, 0.20, 0.15, 0.10])
+    mu_arch: list[float] = field(default_factory=lambda: [-1.3, -0.6, 0.0, 0.6, 1.5])   # giãn để tỷ lệ vỡ hụi tăng đơn điệu ở mọi seed đã thử
+    mu_inc_ln: float = float(np.log(12_000_000))
+    inc_sd: float = 0.5
+    inc_r_coef: float = -0.3
+    burden_logit_intercept: float = -1.8
+    burden_r_coef: float = 0.45
+    burden_noise_sd: float = 0.5
+    buffer_ln_intercept: float = 1.0
+    buffer_r_coef: float = -0.45
+    buffer_noise_sd: float = 0.8
+    cv_base: float = 0.10
+    cv_r_coef: float = 0.06
+    alpha0: float = -2.7          # P(trễ) — tháng 1–12
+    alpha1: float = 0.9
+    alpha2: float = 2.0
+    eps_t_sd: float = 0.3
+    missed_given_late_intercept: float = -1.2
+    missed_given_late_r: float = 0.7
+    late_days_scale: float = 8.0
+    late_days_r_scale: float = 6.0
+    # Cường độ tín hiệu đã dò để AUC trần ≈ 0,85 (PX-01 §6.1: 0,78–0,90). Bản đầu (×1,0) cho AUC trần 0,943 → quá dễ.
+    gamma: dict[str, float] = field(default_factory=lambda: {
+        "on_time_rate_s": -0.3025, "max_days_late_12m": 0.1375, "n_missed_12m": 0.1925, "log_inflow": -0.165,
+        "inflow_cv": 0.1375, "burden_ratio": 0.2475, "buffer_months": -0.165, "tenure_months": -0.11,
+    })
+    gamma_r: float = 0.275
+    default_rate_target: float = 0.08
+    thin_share: float = 0.10
+    missing_inflow_share: float = 0.05
+    outlier_share: float = 0.02
+    defaulter_late_gt60_share: float = 0.30   # phần vỡ hụi do trễ > 60 ngày (còn lại: 2 kỳ missed liên tiếp)
 
 
-def _simulate_observation_payments(
-    rng: np.random.Generator, users_df: pd.DataFrame, policy: dict[str, Any]
-) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Sinh lịch sử thanh toán W_obs = [1, 12] và tính đặc trưng thô trên tháng 1..12."""
-    obs_start, obs_end = policy["label"]["obs_window"]
-    alpha_b = float(policy["features"]["beta_smoothing"]["alpha"])
-    beta_b = float(policy["features"]["beta_smoothing"]["beta"])
-    cap_burden = float(policy["features"]["caps"]["burden_ratio"])
-    cap_buffer = float(policy["features"]["caps"]["buffer_months"])
-    eps = float(policy["features"]["eps"])
+def _sigmoid(x: np.ndarray) -> np.ndarray:
+    return 1.0 / (1.0 + np.exp(-x))
 
-    time_noise = rng.normal(0.0, ALPHA_PARAMS["time_noise_sd"], size=obs_end - obs_start + 1)
 
-    records: list[dict[str, Any]] = []
-    obs_summary_rows: list[dict[str, Any]] = []
+def _round_vnd(x: np.ndarray, step: int = 1000) -> np.ndarray:
+    return (np.round(np.asarray(x, dtype=float) / step) * step).astype(np.int64)
 
-    for row in users_df.itertuples(index=False):
-        uid = int(row.user_id)
-        r_u = float(row.latent_r_u)
-        inflow_true = float(row.latent_inflow_true)
-        oblig = int(row.obligations_month)
-        tenure = int(row.tenure_months)
-        is_missing_inflow = bool(row.latent_missing_inflow)
 
-        n_obs = min(obs_end - obs_start + 1, max(1, tenure))
-        months = range(obs_end - n_obs + 1, obs_end + 1)
+def _calibrate_intercept(lin: np.ndarray, target: float) -> float:
+    lo, hi = -15.0, 5.0
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        if _sigmoid(mid + lin).mean() > target:
+            hi = mid
+        else:
+            lo = mid
+    return (lo + hi) / 2
 
-        burden = min(oblig / max(inflow_true, 1.0), cap_burden)
-        cv_target = float(np.clip(0.12 + 0.06 * r_u + rng.normal(0.0, 0.05), 0.02, 0.60))
-        inflow_series = np.maximum(
-            500_000,
-            np.round(rng.normal(loc=inflow_true, scale=inflow_true * cv_target, size=n_obs)),
-        ).astype(np.int64)
 
-        n_on_time = 0
-        n_missed = 0
-        max_late = 0
+def _month_rows(rng, n_users, r, burden, due, months, alpha, gp: RiskGenParams):
+    """Sinh trạng thái thanh toán ma trận (n_users × len(months)) theo quá trình trễ chuẩn."""
+    T = len(months)
+    eps_t = rng.normal(0, gp.eps_t_sd, size=T)
+    p_late = _sigmoid(alpha[0] + alpha[1] * r[:, None] + alpha[2] * burden[:, None] + eps_t[None, :])
+    late = rng.random((n_users, T)) < p_late
+    p_missed = _sigmoid(gp.missed_given_late_intercept + gp.missed_given_late_r * r)[:, None]
+    missed = late & (rng.random((n_users, T)) < p_missed)
+    scale = gp.late_days_scale + gp.late_days_r_scale * np.maximum(r, 0)[:, None]
+    days = np.where(late & ~missed, 1 + np.floor(rng.exponential(scale, size=(n_users, T))), 0).astype(int)
+    days = np.minimum(days, 120)
+    status = np.where(missed, "missed", np.where(late, "late", "on_time"))
+    return status, days
 
-        for idx, m in enumerate(months):
-            eps_t = float(time_noise[m - obs_start])
-            p_issue = float(
-                expit(
-                    ALPHA_PARAMS["alpha_0"]
-                    + ALPHA_PARAMS["alpha_1"] * r_u
-                    + ALPHA_PARAMS["alpha_2"] * burden
-                    + eps_t
-                )
-            )
-            has_issue = rng.random() < p_issue
-            if not has_issue:
-                status = "on_time"
-                days_late = 0
-                paid_amount = oblig
-                n_on_time += 1
+
+def generate(seed: int | None = None, P: dict[str, Any] | None = None, gp: RiskGenParams | None = None):
+    P = P or load_policy()
+    gp = gp or RiskGenParams()
+    seed = P["meta"]["random_state"] if seed is None else seed
+    rng = np.random.default_rng(seed)
+    n = int(P["data_sim"]["n_users"])
+    n_months = int(P["data_sim"]["n_months"])
+    obs_lo, obs_hi = P["label"]["obs_window"]
+    perf_lo, perf_hi = P["label"]["perf_window"]
+
+    # ---- người dùng và biến ẩn
+    arch_idx = rng.choice(len(ARCHETYPES), size=n, p=gp.pi)
+    r = rng.normal(np.array(gp.mu_arch)[arch_idx], 1.0)
+    inflow_true = np.exp(rng.normal(gp.mu_inc_ln + gp.inc_r_coef * r, gp.inc_sd))
+    burden = _sigmoid(gp.burden_logit_intercept + gp.burden_r_coef * r + rng.normal(0, gp.burden_noise_sd, n))
+    oblig = _round_vnd(burden * inflow_true)
+    buffer = np.exp(rng.normal(gp.buffer_ln_intercept + gp.buffer_r_coef * r, gp.buffer_noise_sd))
+    balance = _round_vnd(buffer * np.maximum(oblig, 500_000))
+
+    thin = rng.random(n) < gp.thin_share
+    tenure = np.where(thin, rng.integers(0, 3, n), 3 + rng.geometric(1 / 24, n).clip(max=117))
+    outlier = rng.random(n) < gp.outlier_share
+    inflow_true = np.where(outlier, inflow_true * rng.uniform(4, 8, n), inflow_true)
+    balance = np.where(outlier, _round_vnd(balance * rng.uniform(5, 15, n)), balance)
+    inflow_avg = _round_vnd(inflow_true)
+    ekyc = np.where(thin, rng.choice([0, 1], n, p=[0.6, 0.4]), rng.choice([1, 2], n, p=[0.3, 0.7]))
+
+    # ---- thu nhập theo tháng (để tính inflow_cv) và nghĩa vụ phải trả mỗi tháng
+    cv = np.clip(gp.cv_base + gp.cv_r_coef * (r + 1.5), 0.03, 0.8)
+    inflow_m = inflow_true[:, None] * np.exp(rng.normal(-cv[:, None] ** 2 / 2, cv[:, None], size=(n, n_months)))
+    small_bill = rng.choice([150_000, 200_000, 300_000, 500_000], n)
+    due = np.where(oblig > 0, oblig, small_bill)
+
+    # ---- cửa sổ quan sát (tháng 1–12): chỉ có các tháng sau khi mở tài khoản
+    obs_months = np.arange(obs_lo, obs_hi + 1)
+    st_obs, days_obs = _month_rows(rng, n, r, burden, due, obs_months, (gp.alpha0, gp.alpha1, gp.alpha2), gp)
+    first_obs_month = obs_hi - np.minimum(tenure, obs_hi - obs_lo + 1) + 1          # tenure tính tới cuối tháng 12
+    has_obs = obs_months[None, :] >= first_obs_month[:, None]
+
+    # ---- đặc trưng tháng 1–12 trên dữ liệu "thật" (trước khi che thu nhập) → xác suất vỡ hụi thật
+    def _payments_frame(status, days, months, mask, inflow_matrix, inflow_mask_users):
+        uu, mm = np.nonzero(mask)
+        st = status[uu, mm]
+        due_u = due[uu]
+        partial = rng.random(len(uu)) < 0.3
+        paid = np.where(st == "missed", np.where(partial, np.floor(due_u * rng.uniform(0.1, 0.9, len(uu)) / 1000) * 1000, 0), due_u)
+        inf = inflow_matrix[uu, months[mm] - 1]
+        inf = np.where(inflow_mask_users[uu], np.nan, np.round(inf / 1000) * 1000)
+        return pd.DataFrame({
+            "user_id": uu + 1, "month": months[mm].astype(int), "due_amount": due_u.astype(np.int64),
+            "paid_amount": paid.astype(np.int64), "days_late": days[uu, mm].astype(int), "status": st,
+            "inflow_month": pd.array(inf, dtype="Float64").round(0).astype("Int64"),
+        })
+
+    no_mask = np.zeros(n, dtype=bool)
+    users_true = pd.DataFrame({"user_id": np.arange(1, n + 1), "tenure_months": tenure, "inflow_month_avg": inflow_avg,
+                               "obligations_month": oblig, "balance_avg": balance})
+    pay_obs_true = _payments_frame(st_obs, days_obs, obs_months, has_obs, inflow_m, no_mask)
+    feats_true = risk_features(users_true, pay_obs_true, P).set_index("user_id").loc[np.arange(1, n + 1)]
+    X = feats_true[FEATURES].astype(float)
+    mu, sd = X.mean(), X.std(ddof=0).replace(0, 1)
+    Xs = ((X - mu) / sd).fillna(0.0)                                                # NaN (vd. inflow_cv hồ sơ mỏng) → trung bình
+    lin = Xs.values @ np.array([gp.gamma[f] for f in FEATURES]) + gp.gamma_r * r
+    gamma0 = _calibrate_intercept(lin, gp.default_rate_target)
+    p_true = _sigmoid(gamma0 + lin)
+    y = (rng.random(n) < p_true).astype(int)
+
+    # ---- cửa sổ kết quả (tháng 13–24) sinh THEO nhãn
+    perf_months = np.arange(perf_lo, perf_hi + 1)
+    st_perf, days_perf = _month_rows(rng, n, r, burden, due, perf_months, (gp.alpha0, gp.alpha1, gp.alpha2), gp)
+    st_perf = st_perf.astype(object)
+    k = int(P["label"]["default_consecutive_missed"])
+    dlate = int(P["label"]["default_days_late_gt"])
+    for i in range(n):
+        st_row, d_row = st_perf[i], days_perf[i]
+        # dọn mọi dấu hiệu vỡ hụi tình cờ: không có k kỳ missed liên tiếp, trễ tối đa = ngưỡng
+        run = 0
+        for t in range(len(perf_months)):
+            if st_row[t] == "missed":
+                run += 1
+                if run >= k:
+                    st_row[t] = "late"
+                    d_row[t] = int(rng.integers(5, 31))
+                    run = 0
             else:
-                p_miss = float(expit(-1.1 + 0.8 * r_u))
-                if rng.random() < p_miss:
-                    status = "missed"
-                    days_late = int(rng.integers(31, 91))
-                    paid_amount = 0
-                    n_missed += 1
-                else:
-                    status = "late"
-                    days_late = int(np.clip(round(8 + 6 * max(0.0, r_u) + rng.exponential(6.0)), 1, 55))
-                    paid_amount = oblig
-                max_late = max(max_late, days_late)
+                run = 0
+            d_row[t] = min(int(d_row[t]), dlate)
+        if y[i] == 1:
+            s = int(rng.integers(0, len(perf_months) - k + 1))
+            if rng.random() < gp.defaulter_late_gt60_share:
+                st_row[s] = "late"
+                d_row[s] = int(rng.integers(dlate + 1, 121))
+            else:
+                for j in range(k):
+                    st_row[s + j] = "missed"
+                    d_row[s + j] = 0
+                for t in range(s + k, len(perf_months)):
+                    if rng.random() < 0.6:
+                        st_row[t] = "missed"
+                        d_row[t] = 0
+        for t in range(len(perf_months)):
+            if st_row[t] != "late":
+                d_row[t] = 0 if st_row[t] in ("on_time", "missed") else d_row[t]
+            elif d_row[t] == 0:
+                d_row[t] = 1
+    days_perf = days_perf.astype(int)
+    st_perf = st_perf.astype(str)
 
-            inflow_m_obs = None if is_missing_inflow else int(inflow_series[idx])
-            records.append(
-                {
-                    "user_id": uid,
-                    "month": int(m),
-                    "due_amount": oblig,
-                    "paid_amount": int(paid_amount),
-                    "days_late": int(days_late),
-                    "status": status,
-                    "inflow_month": inflow_m_obs,
-                }
-            )
+    # ---- che 5% thu nhập (sau khi sinh nhãn: thiếu ngẫu nhiên, mô hình không biết giá trị thật)
+    miss_inflow = rng.random(n) < gp.missing_inflow_share
+    users = pd.DataFrame({
+        "user_id": np.arange(1, n + 1),
+        "tenure_months": tenure.astype(int),
+        "ekyc_level": ekyc.astype(int),
+        "inflow_month_avg": pd.array(np.where(miss_inflow, np.nan, inflow_avg), dtype="Float64").astype("Int64"),
+        "obligations_month": oblig.astype(np.int64),
+        "balance_avg": balance.astype(np.int64),
+        "archetype": np.array(ARCHETYPES)[arch_idx],
+    })
+    pay_obs = _payments_frame(st_obs, days_obs, obs_months, has_obs, inflow_m, miss_inflow)
+    pay_perf = _payments_frame(st_perf, days_perf, perf_months, np.ones((n, len(perf_months)), bool), inflow_m, miss_inflow)
+    payments = pd.concat([pay_obs, pay_perf], ignore_index=True).sort_values(["user_id", "month"]).reset_index(drop=True)
 
-        inflow_mean_true = float(np.mean(inflow_series))
-        inflow_sd_true = float(np.std(inflow_series, ddof=1)) if n_obs > 1 else 0.0
-        inflow_cv_true = inflow_sd_true / max(inflow_mean_true, 1.0)
+    # ---- kiểm tra nhất quán nhãn: nhãn tính lại từ cửa sổ kết quả phải trùng y
+    y_rule = default_label(payments, P).reindex(users["user_id"]).fillna(0).astype(int).values
+    if not np.array_equal(y_rule, y):
+        raise AssertionError("Nhãn tính lại từ tháng 13–24 không khớp nhãn sinh ra")
 
-        obs_summary_rows.append(
-            {
-                "user_id": uid,
-                "on_time_rate_s": (n_on_time + alpha_b) / (n_obs + alpha_b + beta_b),
-                "max_days_late_12m": float(max_late),
-                "n_missed_12m": float(n_missed),
-                "log_inflow": float(np.log(inflow_mean_true + 1.0)),
-                "inflow_cv": float(inflow_cv_true),
-                "burden_ratio": min(float(oblig) / (inflow_mean_true + eps), cap_burden),
-                "buffer_months": min(float(row.balance_avg) / (float(oblig) + eps), cap_buffer),
-                "tenure_months": float(tenure),
-            }
-        )
-
-    return pd.DataFrame(records), pd.DataFrame(obs_summary_rows)
-
-
-def _solve_gamma0_and_sample_labels(
-    rng: np.random.Generator,
-    users_df: pd.DataFrame,
-    obs_summary_df: pd.DataFrame,
-    target_rate: float,
-) -> tuple[float, np.ndarray, np.ndarray]:
-    """Hiệu chỉnh gamma_0 sao cho tỷ lệ vỡ nợ kỳ vọng đạt target_rate, rồi lấy mẫu Y_u."""
-    feature_cols = list(TRUE_GAMMA.keys())
-    X = obs_summary_df[feature_cols].to_numpy(dtype=float)
-    X_std = (X - X.mean(axis=0)) / np.where(X.std(axis=0) > 1e-9, X.std(axis=0), 1.0)
-    gamma_vec = np.array([TRUE_GAMMA[c] for c in feature_cols], dtype=float)
-
-    r_u = users_df["latent_r_u"].to_numpy(dtype=float)
-    linear_part = X_std @ gamma_vec + 0.5 * r_u
-
-    gamma_0 = float(
-        brentq(lambda g0: float(np.mean(expit(g0 + linear_part))) - target_rate, -15.0, 10.0)
-    )
-    pd_true = expit(gamma_0 + linear_part)
-    y_default = (rng.random(len(users_df)) < pd_true).astype(np.int64)
-    return gamma_0, y_default, pd_true
-
-
-def _simulate_performance_payments(
-    rng: np.random.Generator,
-    users_df: pd.DataFrame,
-    y_default: np.ndarray,
-    policy: dict[str, Any],
-) -> pd.DataFrame:
-    """
-    Sinh lịch sử thanh toán W_label = [13, 24] nhất quán với nhãn vỡ nợ Y_u (L8):
-    - Y_u == 1: có ít nhất 2 kỳ liên tiếp missed HOẶC có kỳ days_late > 60.
-    - Y_u == 0: KHÔNG có 2 kỳ liên tiếp missed VÀ mọi kỳ có days_late <= 60.
-    """
-    perf_start, perf_end = policy["label"]["perf_window"]
-    n_perf = perf_end - perf_start + 1
-    consec_req = int(policy["label"]["consecutive_missed_ge"])
-    late_gt = int(policy["label"]["days_late_gt"])
-
-    records: list[dict[str, Any]] = []
-
-    for idx, row in enumerate(users_df.itertuples(index=False)):
-        uid = int(row.user_id)
-        r_u = float(row.latent_r_u)
-        oblig = int(row.obligations_month)
-        is_missing_inflow = bool(row.latent_missing_inflow)
-        inflow_true = float(row.latent_inflow_true)
-        is_default = int(y_default[idx]) == 1
-
-        # Sinh trạng thái ban đầu ở W_label
-        statuses = ["on_time"] * n_perf
-        days_late_arr = [0] * n_perf
-
-        if is_default:
-            # Gài 2 kỳ liên tiếp missed (hoặc thêm kỳ trễ > 60)
-            start_miss = int(rng.integers(0, n_perf - consec_req + 1))
-            for k in range(consec_req):
-                statuses[start_miss + k] = "missed"
-                days_late_arr[start_miss + k] = int(rng.integers(45, 91))
-            for m_idx in range(n_perf):
-                if statuses[m_idx] == "on_time" and rng.random() < expit(-1.2 + 0.5 * r_u):
-                    statuses[m_idx] = "late"
-                    days_late_arr[m_idx] = int(rng.integers(3, 45))
-        else:
-            prev_missed = False
-            for m_idx in range(n_perf):
-                if rng.random() < expit(-2.4 + 0.55 * r_u):
-                    if not prev_missed and rng.random() < 0.25:
-                        statuses[m_idx] = "missed"
-                        days_late_arr[m_idx] = int(rng.integers(31, late_gt + 1))
-                        prev_missed = True
-                    else:
-                        statuses[m_idx] = "late"
-                        days_late_arr[m_idx] = int(rng.integers(1, 35))
-                        prev_missed = False
-                else:
-                    prev_missed = False
-
-        for m_idx, month in enumerate(range(perf_start, perf_end + 1)):
-            st = statuses[m_idx]
-            dl = days_late_arr[m_idx]
-            paid = 0 if st == "missed" else oblig
-            inflow_m_obs = None if is_missing_inflow else int(round(max(500_000, rng.normal(inflow_true, inflow_true * 0.15))))
-            records.append(
-                {
-                    "user_id": uid,
-                    "month": int(month),
-                    "due_amount": oblig,
-                    "paid_amount": int(paid),
-                    "days_late": int(dl),
-                    "status": st,
-                    "inflow_month": inflow_m_obs,
-                }
-            )
-
-    return pd.DataFrame(records)
-
-
-def _validate_contracts(users_out: pd.DataFrame, payments_out: pd.DataFrame) -> None:
-    """Xác thực hợp đồng Pydantic trên mẫu biên và toàn bộ bất biến cốt lõi."""
-    assert len(users_out) == 5000, f"Kỳ vọng 5000 users, nhận {len(users_out)}"
-    assert users_out["user_id"].nunique() == 5000
-
-    # Kiểm tra các dòng biên (thin-file, missing inflow, normal) qua Pydantic
-    sample_users = pd.concat(
-        [
-            users_out.head(10),
-            users_out[users_out["tenure_months"] < 3].head(5),
-            users_out[users_out["inflow_month_avg"].isna()].head(5),
-        ]
-    ).drop_duplicates(subset=["user_id"])
-
-    for rec in sample_users.to_dict(orient="records"):
-        if pd.isna(rec["inflow_month_avg"]):
-            rec["inflow_month_avg"] = None
-        else:
-            rec["inflow_month_avg"] = int(round(rec["inflow_month_avg"]))
-        UserRecord(**rec)
-
-    sample_payments = payments_out.head(20).to_dict(orient="records")
-    for rec in sample_payments:
-        if pd.isna(rec["inflow_month"]):
-            rec["inflow_month"] = None
-        else:
-            rec["inflow_month"] = int(round(rec["inflow_month"]))
-        PaymentMonthlyRecord(**rec)
-
-
-def generate_risk_data(
-    seed: int | None = None,
-    output_dir: str | Path = "data/raw",
-    policy_path: str | Path | None = None,
-) -> dict[str, Any]:
-    """Chạy toàn bộ quy trình Bước 2.1 và lưu users.parquet, payments_monthly.parquet, truth.json."""
-    policy = load_policy(policy_path)
-    used_seed = int(seed if seed is not None else policy["meta"]["random_state"])
-    rng = np.random.default_rng(used_seed)
-
-    users_df = _simulate_latent_users(rng, policy)
-    obs_payments_df, obs_summary_df = _simulate_observation_payments(rng, users_df, policy)
-
-    target_rate = float(policy["data_generation"]["target_default_rate"])
-    gamma_0, y_default, pd_true = _solve_gamma0_and_sample_labels(
-        rng, users_df, obs_summary_df, target_rate
-    )
-
-    perf_payments_df = _simulate_performance_payments(rng, users_df, y_default, policy)
-
-    payments_out = (
-        pd.concat([obs_payments_df, perf_payments_df], ignore_index=True)
-        .sort_values(["user_id", "month"])
-        .reset_index(drop=True)
-    )
-    payments_out["inflow_month"] = (
-        payments_out["inflow_month"].astype("Float64").round().astype("Int64")
-    )
-
-    users_out = users_df.drop(
-        columns=["latent_r_u", "latent_inflow_true", "latent_missing_inflow"]
-    ).copy()
-    users_out["inflow_month_avg"] = users_out["inflow_month_avg"].round().astype("Int64")
-
-    _validate_contracts(users_out, payments_out)
-
-    out_path = Path(output_dir)
-    out_path.mkdir(parents=True, exist_ok=True)
-    users_out.to_parquet(out_path / "users.parquet", index=False)
-    payments_out.to_parquet(out_path / "payments_monthly.parquet", index=False)
-
-    # Thống kê tỷ lệ vỡ nợ theo archetype để kiểm chứng tính đơn điệu
-    arch_eval = pd.DataFrame({"archetype": users_df["archetype"], "default": y_default})
-    arch_rates = (
-        arch_eval.groupby("archetype")["default"]
-        .agg(["count", "mean"])
-        .reindex(list(ARCHETYPES))
-        .to_dict(orient="index")
-    )
-
-    truth_payload = {
-        "seed": used_seed,
-        "target_default_rate": target_rate,
-        "actual_default_rate": float(np.mean(y_default)),
-        "mean_true_pd": float(np.mean(pd_true)),
-        "gamma_0": gamma_0,
-        "gamma": TRUE_GAMMA,
-        "expected_signs": {k: (1 if v > 0 else -1) for k, v in TRUE_GAMMA.items()},
-        "latent_r_weight": 0.5,
-        "alpha_params": ALPHA_PARAMS,
-        "archetypes": {
-            "names": list(ARCHETYPES),
-            "probs": ARCHETYPE_PROBS.tolist(),
-            "mu": ARCHETYPE_MU.tolist(),
-            "realized_default_rates": arch_rates,
+    from sklearn.metrics import roc_auc_score
+    auc_ceiling = float(roc_auc_score(y, p_true))
+    arch_rates = pd.Series(y).groupby(arch_idx).mean()
+    truth = {
+        "step": "2.1", "seed": int(seed), "policy_version": P["version"],
+        "generator": "huiscore.generate_data", "params": asdict(gp), "archetypes": ARCHETYPES,
+        "gamma0": gamma0, "gamma": gp.gamma, "gamma_r": gp.gamma_r,
+        "gamma_sign_convention": "γ_j > 0: đặc trưng tăng → rủi ro vỡ hụi tăng (dự báo Y=1)",
+        "feature_standardization": {"mean": mu.to_dict(), "sd": sd.to_dict(), "nan_fill": "0 sau chuẩn hóa (bằng trung bình)"},
+        "realized": {
+            "default_rate": float(y.mean()), "auc_ceiling": auc_ceiling,
+            "default_rate_by_archetype": {ARCHETYPES[i]: float(v) for i, v in arch_rates.items()},
+            "thin_share_tenure_lt3": float((tenure < 3).mean()), "missing_inflow_share": float(miss_inflow.mean()),
+            "outlier_share": float(outlier.mean()), "n_payments_rows": int(len(payments)),
         },
-        "edge_cases": {
-            "thin_file_count": int((users_out["tenure_months"] < 3).sum()),
-            "missing_inflow_count": int(users_out["inflow_month_avg"].isna().sum()),
-            "n_payment_rows": int(len(payments_out)),
-        },
+        "hidden_columns_never_for_training": ["archetype", "r_u", "p_true"],
     }
+    return users, payments, truth
 
-    with (out_path / "truth.json").open("w", encoding="utf-8") as f:
-        json.dump(truth_payload, f, ensure_ascii=False, indent=2)
 
-    return truth_payload
+def environment() -> dict[str, str]:
+    """Phiên bản thư viện lúc sinh. numpy không cam kết cùng seed → cùng số giữa các phiên bản, nên so khớp file chỉ hợp lệ khi trùng môi trường."""
+    import platform
+
+    import pyarrow
+    return {"python": platform.python_version(), "numpy": np.__version__, "pandas": pd.__version__, "pyarrow": pyarrow.__version__}
+
+
+def content_hash(df: pd.DataFrame) -> str:
+    return format(int(pd.util.hash_pandas_object(df, index=False).sum()) & ((1 << 64) - 1), "016x")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Sinh dữ liệu rủi ro mô phỏng (Bước 2.1).")
-    parser.add_argument("--seed", type=int, default=None, help="Seed ngẫu nhiên (mặc định đọc từ policy.yaml)")
-    parser.add_argument("--output-dir", type=str, default="data/raw", help="Thư mục xuất parquet/json")
-    args = parser.parse_args()
-
-    summary = generate_risk_data(seed=args.seed, output_dir=args.output_dir)
-    print(
-        f"[2.1] Đã sinh 5.000 users & {summary['edge_cases']['n_payment_rows']} dòng thanh toán "
-        f"(seed={summary['seed']}, default_rate={summary['actual_default_rate']:.4f})."
-    )
+    ap = argparse.ArgumentParser(description="Bước 2.1: sinh users, payments_monthly, nhãn và truth.json")
+    ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--out", type=str, default="data/raw")
+    args = ap.parse_args()
+    users, payments, truth = generate(args.seed)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    users.to_parquet(out / "users.parquet", index=False)
+    payments.to_parquet(out / "payments_monthly.parquet", index=False)
+    truth["content_hash"] = {"users": content_hash(users), "payments_monthly": content_hash(payments)}
+    truth["environment"] = environment()
+    (out / "truth.json").write_text(json.dumps(truth, ensure_ascii=False, indent=2), encoding="utf-8")
+    rz = truth["realized"]
+    print(f"[2.1] users={len(users)} payments={len(payments)} default_rate={rz['default_rate']:.4f} "
+          f"auc_ceiling={rz['auc_ceiling']:.4f} → {out}")
 
 
 if __name__ == "__main__":

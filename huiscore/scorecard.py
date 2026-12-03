@@ -1,680 +1,295 @@
-"""
-Phase 3 · Bước 3.1, 3.2 & 3.3 (Người A):
-- Chia tập train/valid/test (60/20/20, stratify=y, random_state=42; khóa test đến Bước 3.7).
-- Baseline: Pipeline(SimpleImputer, StandardScaler, LogisticRegression) trên đặc trưng thô.
-- Binning WoE đơn điệu (3–6 bin + bin Missing), lọc IV [0.02, 0.50] và tương quan |rho| <= 0.70.
-- Logistic Regression L2 (5-fold CV chọn C) + Platt calibration affine trên log-odds Good/Bad.
-- Xuất artifacts/scorecard.json và cung cấp hàm score(uid), explain(uid) đúng hợp đồng API.
+"""Thuật toán A — Hụi Score (Bước 3.1–3.3, 3.6 rút gọn cho MVP). Mô hình toán §3.
+
+    python -m huiscore.scorecard      → artifacts/scorecard.json, artifacts/user_scores.parquet,
+                                        reports/risk_report.md, reports/figures/risk_*.svg
+
+Quy trình: chia 60/20/20 phân tầng (seed 42) → winsorize p1–p99 fit trên train → chia bin theo phân vị (≤ 5 bin) +
+bin "thiếu" riêng → gộp bin kề nhau tới khi WoE đơn điệu đúng hướng nghiệp vụ → WoE (Good/Bad, làm trơn 0,5)
+→ Logistic Regression (y = 1 là vỡ hụi; bỏ đặc trưng có hệ số sai dấu rồi fit lại) → hiệu chỉnh Platt trên valid
+(a > 0 nên giữ tính cộng của scorecard) → thang điểm A = 60, odds0 = 20, PDO = 10 (huiscore.threshold.score_from_pd).
+
+Điểm từng bin: points_jk = −(PDO/ln2)·a·β_j·WoE_jk; điểm nền chia đều cho các đặc trưng để tổng điểm thành phần = điểm.
+Cắt cho MVP (ghi ở docs/EXTENSIONS.md): hiệu chỉnh B0 + backtest tổn thất (3.5), kiểm định độc lập đầy đủ (3.7).
 """
 
 from __future__ import annotations
 
-import argparse
-import hashlib
+import datetime
 import json
+import math
+import platform
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 import numpy as np
 import pandas as pd
-from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import brier_score_loss, roc_auc_score
-from sklearn.model_selection import StratifiedKFold, train_test_split
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import train_test_split
 
+from huiscore import charts
+from huiscore import threshold as TH
 from huiscore.config import load_policy
-from huiscore.features import RISK_FEATURE_COLS
+from huiscore.features import EXPECTED_RISK_DIRECTION, FEATURES
 
-try:
-    from optbinning import OptimalBinning
-
-    HAS_OPTBINNING = True
-except ImportError:
-    HAS_OPTBINNING = False
-
-# Các đặc trưng người dùng có thể cải thiện bằng hành vi (dùng cho phản thực tế 1 bước)
-MUTABLE_FEATURES: dict[str, str] = {
-    "on_time_rate_s": "Đóng hụi đúng hạn liên tiếp để tăng tỷ lệ đúng hạn",
-    "max_days_late_12m": "Tránh để phát sinh kỳ thanh toán trễ hạn kéo dài",
-    "n_missed_12m": "Không để phát sinh kỳ bỏ lỡ nghĩa vụ thanh toán",
-    "burden_ratio": "Giảm nghĩa vụ nợ hiện có so với dòng tiền vào hàng tháng",
-    "buffer_months": "Tăng số dư đệm thanh khoản trên ví MoMo",
-}
-
-REASON_MESSAGES: dict[str, str] = {
-    "on_time_rate_s": "Tỷ lệ thanh toán đúng hạn 12 tháng qua chưa cao",
-    "max_days_late_12m": "Từng có kỳ thanh toán trễ hạn nhiều ngày",
-    "n_missed_12m": "Có kỳ bỏ lỡ nghĩa vụ thanh toán trong 12 tháng qua",
-    "log_inflow": "Dòng tiền vào hàng tháng ở mức thấp hoặc chưa có dữ liệu",
-    "inflow_cv": "Dòng tiền vào hàng tháng biến động mạnh",
-    "burden_ratio": "Tỷ lệ nghĩa vụ tài chính trên thu nhập còn cao",
-    "buffer_months": "Số dư đệm thanh khoản dự phòng còn mỏng",
-    "tenure_months": "Thời gian sử dụng tài khoản còn ngắn",
-}
+ROOT = Path(__file__).resolve().parent.parent
+SEED = 42
+MAX_BINS = 5
+SMOOTH = 0.5
 
 
-def compute_ece(y_true: np.ndarray, y_prob: np.ndarray, n_bins: int = 10) -> float:
-    """Tính Expected Calibration Error (ECE) với n_bins đều nhau trên [0, 1]."""
-    bins = np.linspace(0.0, 1.0, n_bins + 1)
-    ece = 0.0
-    n = len(y_true)
-    if n == 0:
-        return 0.0
-    for i in range(n_bins):
-        lo, hi = bins[i], bins[i + 1]
-        mask = (y_prob >= lo) & (y_prob <= hi if i == n_bins - 1 else y_prob < hi)
-        if np.any(mask):
-            ece += (np.sum(mask) / n) * abs(float(np.mean(y_true[mask])) - float(np.mean(y_prob[mask])))
-    return float(ece)
+# ---------------- chia bin + WoE ----------------
+def _woe_table(x: pd.Series, y: pd.Series, edges: list[float]) -> pd.DataFrame:
+    b = pd.cut(x, edges, right=False, labels=False)
+    df = pd.DataFrame({"bin": b, "y": y.to_numpy()})
+    rows = []
+    G, B = int((y == 0).sum()), int((y == 1).sum())
+    n_bins = len(edges) - 1 + 1
+    for k in list(range(len(edges) - 1)) + ["missing"]:
+        sel = df["bin"].isna() if k == "missing" else df["bin"] == k
+        g, bad = int(((df["y"] == 0) & sel).sum()), int(((df["y"] == 1) & sel).sum())
+        rows.append({"bin": k, "n": g + bad, "good": g, "bad": bad})
+    t = pd.DataFrame(rows)
+    t["woe"] = np.log(((t["good"] + SMOOTH) / (G + SMOOTH * n_bins)) / ((t["bad"] + SMOOTH) / (B + SMOOTH * n_bins)))
+    t["iv"] = ((t["good"] / G) - (t["bad"] / B)) * t["woe"]
+    return t
 
 
-def split_dataset(
-    df: pd.DataFrame, policy: dict[str, Any]
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Chia phân tầng 60/20/20; tập test bị khóa đến Bước 3.7."""
-    split_cfg = policy["model"]["split"]
-    seed = int(split_cfg["random_state"])
-    test_ratio = float(split_cfg["test"])
-    valid_ratio = float(split_cfg["valid"])
-
-    train_val, test_df = train_test_split(
-        df, test_size=test_ratio, stratify=df["default"], random_state=seed
-    )
-    valid_rel = valid_ratio / (1.0 - test_ratio)
-    train_df, valid_df = train_test_split(
-        train_val, test_size=valid_rel, stratify=train_val["default"], random_state=seed
-    )
-    return (
-        train_df.reset_index(drop=True),
-        valid_df.reset_index(drop=True),
-        test_df.reset_index(drop=True),
-    )
+def fit_bins(x: pd.Series, y: pd.Series, direction: int) -> dict:
+    """Biên bin theo phân vị trên train, gộp tới khi WoE đơn điệu (risk tăng theo x ⇒ WoE giảm theo x)."""
+    q = np.unique(np.nanquantile(x.dropna(), np.linspace(0, 1, MAX_BINS + 1)[1:-1]))
+    edges = [-np.inf, *q.tolist(), np.inf]
+    while True:
+        t = _woe_table(x, y, edges)
+        w = t.loc[t["bin"] != "missing", "woe"].to_numpy(float)
+        d = np.diff(w) * (-direction)            # phải ≥ 0
+        if len(w) <= 2 or (d >= 0).all():
+            break
+        i = int(np.argmin(d))                    # cặp vi phạm mạnh nhất → gộp bin i và i+1
+        edges.pop(i + 1)
+    t = _woe_table(x, y, edges)
+    if t.loc[t["bin"] == "missing", "n"].iloc[0] == 0:
+        t.loc[t["bin"] == "missing", "woe"] = 0.0   # chưa gặp thiếu ở train → trung tính
+    return {"edges": edges, "table": t}
 
 
-def fit_winsorize_bounds(
-    train_df: pd.DataFrame, cols: tuple[str, ...], quantiles: list[float]
-) -> dict[str, tuple[float, float]]:
-    """Fit ngưỡng p1–p99 chỉ trên tập train để tránh leakage."""
-    q_lo, q_hi = float(quantiles[0]), float(quantiles[1])
-    bounds: dict[str, tuple[float, float]] = {}
-    for c in cols:
-        s = train_df[c].dropna()
-        if len(s) > 0:
-            bounds[c] = (float(s.quantile(q_lo)), float(s.quantile(q_hi)))
-        else:
-            bounds[c] = (-np.inf, np.inf)
-    return bounds
+def woe_transform(x: pd.Series, spec: dict) -> np.ndarray:
+    b = pd.cut(x, spec["edges"], right=False, labels=False)
+    w = spec["table"].set_index("bin")["woe"]
+    return np.where(b.isna(), w.loc["missing"], w.reindex(range(len(spec["edges"]) - 1)).to_numpy()[b.fillna(0).astype(int)])
 
 
-def apply_winsorize(df: pd.DataFrame, bounds: dict[str, tuple[float, float]]) -> pd.DataFrame:
-    """Áp dụng ngưỡng winsorize đã fit từ train."""
-    out = df.copy()
-    for c, (lo, hi) in bounds.items():
-        if c in out.columns:
-            out[c] = out[c].clip(lower=lo, upper=hi)
-    return out
+# ---------------- huấn luyện ----------------
+def train(P: dict[str, Any], risk: Optional[pd.DataFrame] = None) -> dict:
+    if risk is None:
+        risk = pd.read_parquet(ROOT / "data" / "processed" / "risk_features.parquet")
+    sp = P["preprocess"]["split"]
+    idx_tr, idx_tmp = train_test_split(risk.index, train_size=sp["train"], stratify=risk["default"], random_state=SEED)
+    rel = sp["valid"] / (sp["valid"] + sp["test"])
+    idx_va, idx_te = train_test_split(idx_tmp, train_size=rel, stratify=risk.loc[idx_tmp, "default"], random_state=SEED)
+    tr, va, te = risk.loc[idx_tr], risk.loc[idx_va], risk.loc[idx_te]
+
+    lo_p, hi_p = P["preprocess"]["winsorize_pct"]
+    clip = {f: (float(tr[f].quantile(lo_p / 100)), float(tr[f].quantile(hi_p / 100))) for f in FEATURES}
+
+    def prep(df):
+        return pd.DataFrame({f: df[f].clip(*clip[f]) for f in FEATURES}, index=df.index)
+
+    Xtr = prep(tr)
+    specs = {f: fit_bins(Xtr[f], tr["default"], EXPECTED_RISK_DIRECTION[f]) for f in FEATURES}
+
+    def W(df, feats):
+        X = prep(df)
+        return np.column_stack([woe_transform(X[f], specs[f]) for f in feats])
+
+    feats = [f for f in FEATURES if specs[f]["table"]["iv"].sum() >= P["preprocess"]["iv_range"][0]]
+    dropped = {f: "IV < 0,02" for f in FEATURES if f not in feats}
+    while True:
+        lr = LogisticRegression(C=1.0, max_iter=2000).fit(W(tr, feats), tr["default"])
+        wrong = [f for f, b in zip(feats, lr.coef_[0]) if b > 0]   # WoE Good/Bad ⇒ β phải âm
+        if not wrong:
+            break
+        worst = max(wrong, key=lambda f: lr.coef_[0][feats.index(f)])
+        dropped[worst] = "hệ số sai dấu (đa cộng tuyến)"
+        feats.remove(worst)
+    beta0, beta = float(lr.intercept_[0]), dict(zip(feats, lr.coef_[0].astype(float)))
+
+    def logit_raw(df):
+        return beta0 + W(df, feats) @ np.array([beta[f] for f in feats])
+
+    platt = LogisticRegression(C=1e6, max_iter=2000).fit(logit_raw(va).reshape(-1, 1), va["default"])
+    a, b = float(platt.coef_[0][0]), float(platt.intercept_[0])
+    assert a > 0, "Platt a ≤ 0: không giữ được tính cộng của scorecard"
+
+    factor = P["scale"]["PDO"] / math.log(2)
+    base = P["scale"]["A"] + factor * (-(a * beta0 + b) - math.log(P["scale"]["odds0"]))
+    card = {"version": "1.0", "trained_at": datetime.datetime.now().isoformat(timespec="seconds"),
+            "machine": platform.node(), "seed": SEED, "policy_version": P["version"],
+            "features": feats, "dropped": dropped, "clip": {f: clip[f] for f in feats},
+            "beta0": beta0, "beta": beta, "platt": {"a": a, "b": b}, "base_points": base, "factor": factor,
+            "bins": {}}
+    for f in feats:
+        t = specs[f]["table"]
+        pts = -factor * a * beta[f] * t["woe"].to_numpy(float)
+        card["bins"][f] = {"edges": [None if not np.isfinite(e) else float(e) for e in specs[f]["edges"]],
+                           "woe": t["woe"].round(6).tolist(), "points": pts.round(6).tolist(),
+                           "n": t["n"].astype(int).tolist(),
+                           "bad_rate": [round(bd / n, 4) if n else None for bd, n in zip(t["bad"], t["n"])],
+                           "iv": float(t["iv"].sum())}
+    return {"card": card, "splits": {"train": tr, "valid": va, "test": te}}
 
 
-def _fit_baseline(
-    train_df: pd.DataFrame,
-    valid_df: pd.DataFrame,
-    feature_cols: list[str],
-    truth: dict[str, Any] | None,
-    seed: int,
-) -> dict[str, Any]:
-    """Huấn luyện baseline LogisticRegression trên đặc trưng thô."""
-    pipe = Pipeline(
-        [
-            ("imputer", SimpleImputer(strategy="median")),
-            ("scaler", StandardScaler()),
-            ("clf", LogisticRegression(max_iter=1000, random_state=seed)),
-        ]
-    )
-    X_tr = train_df[feature_cols].to_numpy(dtype=float)
-    y_tr = train_df["default"].to_numpy(dtype=int)
-    X_va = valid_df[feature_cols].to_numpy(dtype=float)
-    y_va = valid_df["default"].to_numpy(dtype=int)
+# ---------------- áp scorecard ----------------
+def _bin_index(v: Optional[float], edges: list) -> int:
+    """Chỉ số bin (cuối cùng = 'thiếu')."""
+    n = len(edges) - 1
+    if v is None or (isinstance(v, float) and math.isnan(v)):
+        return n
+    for k in range(n):
+        lo = -math.inf if edges[k] is None else edges[k]
+        hi = math.inf if edges[k + 1] is None else edges[k + 1]
+        if lo <= v < hi:
+            return k
+    return n - 1
 
-    pipe.fit(X_tr, y_tr)
-    p_va = pipe.predict_proba(X_va)[:, 1]
-    coefs = pipe.named_steps["clf"].coef_[0]
-    coef_map = {col: float(val) for col, val in zip(feature_cols, coefs)}
 
-    sign_match = None
-    if truth and "expected_signs" in truth:
-        matches = [
-            (1 if coef_map[c] >= 0 else -1) == int(truth["expected_signs"][c])
-            for c in feature_cols
-            if c in truth["expected_signs"]
-        ]
-        sign_match = float(np.mean(matches)) if matches else None
+def score_row(row: dict, card: dict, P: dict[str, Any]) -> dict:
+    """Điểm cho một hồ sơ: points từng đặc trưng (gồm phần điểm nền chia đều), score_raw, pd, score."""
+    share = card["base_points"] / len(card["features"])
+    parts = {}
+    for f in card["features"]:
+        v = row.get(f)
+        if v is not None and not (isinstance(v, float) and math.isnan(v)):
+            lo, hi = card["clip"][f]
+            v = min(max(float(v), lo), hi)
+        parts[f] = share + card["bins"][f]["points"][_bin_index(v, card["bins"][f]["edges"])]
+    raw = sum(parts.values())
+    pd_ = 1 / (1 + P["scale"]["odds0"] * math.exp((raw - P["scale"]["A"]) / card["factor"]))
+    return {"points": parts, "score_raw": raw, "pd_12m": pd_, "score": TH.score_int(raw, P)}
 
+
+def self_report_features(me: dict, P: dict[str, Any]) -> dict:
+    """Bước 3.6: ánh xạ form tự khai của /check sang đặc trưng scorecard (policy.yaml › check.self_report)."""
+    sr, pre = P["check"]["self_report"], P["preprocess"]
+    n = sr["assumed_periods"]
+    a, b = pre["on_time_beta"]["alpha"], pre["on_time_beta"]["beta"]
+    late = min(int(me["n_late_or_missed_bills_12m"]), n)
+    inc = float(me["income_month"])
     return {
-        "valid_auc": float(roc_auc_score(y_va, p_va)),
-        "valid_brier": float(brier_score_loss(y_va, p_va)),
-        "valid_ece": compute_ece(y_va, p_va),
-        "raw_coefs": coef_map,
-        "truth_sign_match_ratio": sign_match,
+        "on_time_rate_s": (n - late + a) / (n + a + b),
+        "max_days_late_12m": sr["days_late_levels"][me["worst_late_level"]],
+        "n_missed_12m": int(me["n_missed_bills_12m"]),
+        "log_inflow": math.log(inc + 1) if inc > 0 else None,
+        "inflow_cv": sr["inflow_cv_levels"][me["income_stability"]],
+        "burden_ratio": min((me["debt_payment_month"] + me["other_hui_month"]) / (inc + pre["eps_vnd"]), pre["burden_ratio_cap"]) if inc > 0 else None,
+        "buffer_months": None,                 # form không hỏi số dư → bin "thiếu"
+        "tenure_months": int(me["wallet_months"]),
     }
 
 
-def _compute_woe_table(
-    x: np.ndarray,
-    y: np.ndarray,
-    splits: list[float],
-) -> dict[str, Any]:
-    """
-    Tính bảng bin, WoE = ln(%good_b / %bad_b) và IV từ các điểm cắt splits.
-    Luôn có bin riêng cho giá trị thiếu (Missing).
-    """
-    total_good = float(np.sum(y == 0))
-    total_bad = float(np.sum(y == 1))
-    edges = [-np.inf, *splits, np.inf]
-
-    bins_info: list[dict[str, Any]] = []
-    iv_total = 0.0
-
-    def _add_bin(label: str, mask: np.ndarray, lo: float | None, hi: float | None, is_missing: bool) -> None:
-        nonlocal iv_total
-        cnt = int(np.sum(mask))
-        if cnt == 0:
-            return
-        g_b = float(np.sum((y == 0) & mask))
-        b_b = float(np.sum((y == 1) & mask))
-        # Smoothing 0.5 khi bin có 0 good hoặc 0 bad để tránh ln(0)
-        pct_good = (g_b + 0.5) / (total_good + 0.5) if (g_b == 0 or b_b == 0) else g_b / max(total_good, 1.0)
-        pct_bad = (b_b + 0.5) / (total_bad + 0.5) if (g_b == 0 or b_b == 0) else b_b / max(total_bad, 1.0)
-        woe = float(np.log(pct_good / pct_bad))
-        iv_bin = float((pct_good - pct_bad) * woe)
-        iv_total += iv_bin
-        bins_info.append(
-            {
-                "label": label,
-                "lo": lo,
-                "hi": hi,
-                "is_missing": is_missing,
-                "count": cnt,
-                "good": int(g_b),
-                "bad": int(b_b),
-                "bad_rate": float(b_b / cnt),
-                "woe": woe,
-                "iv": iv_bin,
-            }
-        )
-
-    is_nan = np.isnan(x)
-    for i in range(len(edges) - 1):
-        lo, hi = float(edges[i]), float(edges[i + 1])
-        if i == 0:
-            mask = (~is_nan) & (x < hi)
-            lbl = f"(-inf, {hi:.4g})"
-        elif i == len(edges) - 2:
-            mask = (~is_nan) & (x >= lo)
-            lbl = f"[{lo:.4g}, +inf)"
-        else:
-            mask = (~is_nan) & (x >= lo) & (x < hi)
-            lbl = f"[{lo:.4g}, {hi:.4g})"
-        _add_bin(lbl, mask, None if np.isneginf(lo) else lo, None if np.isposinf(hi) else hi, False)
-
-    if np.any(is_nan):
-        _add_bin("Missing", is_nan, None, None, True)
-
-    return {"splits": [float(s) for s in splits], "bins": bins_info, "iv": float(iv_total)}
-
-
-def _fallback_monotonic_splits(x: np.ndarray, y: np.ndarray, max_bins: int = 5) -> list[float]:
-    """Dự phòng nếu optbinning không dùng được: chia phân vị rồi gộp đến khi đơn điệu."""
-    valid_x = x[~np.isnan(x)]
-    if len(np.unique(valid_x)) <= 1:
-        return []
-    qs = np.linspace(0.0, 1.0, max_bins + 1)[1:-1]
-    splits = sorted({float(np.quantile(valid_x, q)) for q in qs})
-    return splits
-
-
-def _fit_feature_binning(
-    x: np.ndarray,
-    y: np.ndarray,
-    n_min: int,
-    n_max: int,
-    trend: str,
-) -> dict[str, Any]:
-    """Fit OptimalBinning đơn điệu trên tập train và tính bảng WoE/IV."""
-    splits: list[float] = []
-    if HAS_OPTBINNING:
-        optb = OptimalBinning(
-            dtype="numerical",
-            monotonic_trend=trend,
-            min_n_bins=n_min,
-            max_n_bins=n_max,
-        )
-        optb.fit(x, y)
-        if optb.status in ("OPTIMAL", "FEASIBLE") and len(optb.splits) > 0:
-            splits = [float(s) for s in optb.splits]
-        else:
-            splits = _fallback_monotonic_splits(x, y, max_bins=n_max)
-    else:
-        splits = _fallback_monotonic_splits(x, y, max_bins=n_max)
-
-    return _compute_woe_table(x, y, splits)
-
-
-def _transform_series_woe(x: np.ndarray, binning_info: dict[str, Any]) -> np.ndarray:
-    """Ánh xạ vector giá trị thô sang WoE theo bảng bin đã fit."""
-    woe_arr = np.zeros(len(x), dtype=float)
-    bins = binning_info["bins"]
-    missing_bins = [b for b in bins if b["is_missing"]]
-    default_woe = float(missing_bins[0]["woe"]) if missing_bins else 0.0
-
-    is_nan = np.isnan(x)
-    woe_arr[is_nan] = default_woe
-
-    num_bins = [b for b in bins if not b["is_missing"]]
-    for idx in np.where(~is_nan)[0]:
-        val = float(x[idx])
-        assigned = False
-        for b in num_bins:
-            lo_ok = True if b["lo"] is None else (val >= float(b["lo"]))
-            hi_ok = True if b["hi"] is None else (val < float(b["hi"]))
-            if lo_ok and hi_ok:
-                woe_arr[idx] = float(b["woe"])
-                assigned = True
-                break
-        if not assigned and num_bins:
-            woe_arr[idx] = float(num_bins[-1]["woe"])
-    return woe_arr
-
-
-def _select_features(
-    train_df: pd.DataFrame,
-    binning_map: dict[str, dict[str, Any]],
-    policy: dict[str, Any],
-) -> tuple[list[str], pd.DataFrame]:
-    """Lọc biến theo IV [0.02, 0.50] và đa cộng tuyến |rho| <= 0.70."""
-    b_cfg = policy["model"]["binning"]
-    iv_min = float(b_cfg["iv_min"])
-    iv_max = float(b_cfg["iv_max"])
-    corr_max = float(b_cfg["corr_max"])
-
-    iv_candidates = [
-        (col, info["iv"])
-        for col, info in binning_map.items()
-        if iv_min <= info["iv"] <= iv_max
-    ]
-    # Nếu rà chặt quá còn < 3 biến thì nới trần IV trên 0.5 (cảnh báo)
-    if len(iv_candidates) < 3:
-        iv_candidates = [(col, info["iv"]) for col, info in binning_map.items() if info["iv"] >= iv_min]
-
-    iv_candidates.sort(key=lambda item: item[1], reverse=True)
-    woe_df = pd.DataFrame(
-        {
-            col: _transform_series_woe(train_df[col].to_numpy(dtype=float), binning_map[col])
-            for col, _ in iv_candidates
-        }
-    )
-
-    selected: list[str] = []
-    for col, _ in iv_candidates:
-        if not selected:
-            selected.append(col)
-            continue
-        corrs = [
-            0.0 if pd.isna(r := woe_df[col].corr(woe_df[s])) else abs(float(r))
-            for s in selected
-        ]
-        if max(corrs) <= corr_max:
-            selected.append(col)
-
-    return selected, woe_df[selected]
-
-
-def train_scorecard(
-    features_path: str | Path = "data/processed/risk_features.parquet",
-    truth_path: str | Path = "data/raw/truth.json",
-    output_path: str | Path = "artifacts/scorecard.json",
-    policy_path: str | Path | None = None,
-) -> dict[str, Any]:
-    """Huấn luyện toàn bộ Risk Scorecard (Bước 3.1–3.3) và xuất artifacts/scorecard.json."""
-    policy = load_policy(policy_path)
-    df = pd.read_parquet(features_path)
-    truth = json.loads(Path(truth_path).read_text(encoding="utf-8")) if Path(truth_path).exists() else None
-
-    train_df, valid_df, _ = split_dataset(df, policy)
-    seed = int(policy["meta"]["random_state"])
-
-    # Winsorize p1-p99 fit trên train
-    bounds = fit_winsorize_bounds(
-        train_df, RISK_FEATURE_COLS, policy["features"]["winsorize_quantiles"]
-    )
-    train_w = apply_winsorize(train_df, bounds)
-    valid_w = apply_winsorize(valid_df, bounds)
-
-    # 3.1 Baseline trên đặc trưng thô
-    baseline_metrics = _fit_baseline(train_w, valid_w, list(RISK_FEATURE_COLS), truth, seed)
-
-    # 3.2 Phân bin WoE đơn điệu & chọn biến
-    b_cfg = policy["model"]["binning"]
-    y_train = train_w["default"].to_numpy(dtype=int)
-    y_valid = valid_w["default"].to_numpy(dtype=int)
-
-    binning_map: dict[str, dict[str, Any]] = {}
-    for col in RISK_FEATURE_COLS:
-        x_tr = train_w[col].to_numpy(dtype=float)
-        binning_map[col] = _fit_feature_binning(
-            x_tr, y_train, int(b_cfg["n_bins_min"]), int(b_cfg["n_bins_max"]), str(b_cfg["monotonic_trend"])
-        )
-
-    selected_cols, X_train_woe_df = _select_features(train_w, binning_map, policy)
-    X_train_woe = X_train_woe_df.to_numpy(dtype=float)
-    X_valid_woe = np.column_stack(
-        [
-            _transform_series_woe(valid_w[c].to_numpy(dtype=float), binning_map[c])
-            for c in selected_cols
-        ]
-    )
-
-    # 3.3 Logistic Regression L2 (5-fold CV chọn C theo AUC)
-    c_grid = [0.01, 0.05, 0.1, 0.5, 1.0, 2.0, 5.0, 10.0]
-    cv = StratifiedKFold(n_splits=int(policy["model"]["logistic_regression"]["cv_folds"]), shuffle=True, random_state=seed)
-    best_c = 1.0
-    best_cv_auc = -1.0
-
-    for c_val in c_grid:
-        aucs: list[float] = []
-        for tr_idx, va_idx in cv.split(X_train_woe, y_train):
-            clf = LogisticRegression(C=c_val, penalty="l2", solver="lbfgs", max_iter=1000)
-            clf.fit(X_train_woe[tr_idx], y_train[tr_idx])
-            aucs.append(float(roc_auc_score(y_train[va_idx], clf.predict_proba(X_train_woe[va_idx])[:, 1])))
-        mean_auc = float(np.mean(aucs))
-        if mean_auc > best_cv_auc:
-            best_cv_auc = mean_auc
-            best_c = c_val
-
-    lr = LogisticRegression(C=best_c, penalty="l2", solver="lbfgs", max_iter=1000)
-    lr.fit(X_train_woe, y_train)
-
-    # Đổi dấu từ Bad/Good (sklearn y=1) sang Good/Bad log-odds: beta = -beta_sk
-    beta_0 = -float(lr.intercept_[0])
-    betas = {col: -float(w) for col, w in zip(selected_cols, lr.coef_[0])}
-
-    # Hiệu chỉnh Platt affine trực tiếp trên Good/Bad log-odds (trên valid)
-    logit_good_valid = beta_0 + X_valid_woe @ np.array([betas[c] for c in selected_cols])
-    pd_valid_raw = 1.0 / (1.0 + np.exp(logit_good_valid))
-    brier_raw = float(brier_score_loss(y_valid, pd_valid_raw))
-    ece_raw = compute_ece(y_valid, pd_valid_raw, n_bins=int(policy["model"]["calibration"]["n_bins_ece"]))
-
-    y_valid_good = 1 - y_valid
-    platt = LogisticRegression(C=1e6, solver="lbfgs", max_iter=1000)
-    platt.fit(logit_good_valid.reshape(-1, 1), y_valid_good)
-    platt_a = float(platt.coef_[0][0])
-    platt_b = float(platt.intercept_[0])
-
-    if platt_a > 0.0:
-        logit_good_cal = platt_a * logit_good_valid + platt_b
-        pd_valid_cal = 1.0 / (1.0 + np.exp(logit_good_cal))
-        brier_cal = float(brier_score_loss(y_valid, pd_valid_cal))
-        ece_cal = compute_ece(y_valid, pd_valid_cal, n_bins=int(policy["model"]["calibration"]["n_bins_ece"]))
-        if brier_cal <= brier_raw + 1e-4:
-            cal_a, cal_b = platt_a, platt_b
-            pd_valid_final = pd_valid_cal
-            brier_final, ece_final = brier_cal, ece_cal
-        else:
-            cal_a, cal_b = 1.0, 0.0
-            pd_valid_final = pd_valid_raw
-            brier_final, ece_final = brier_raw, ece_raw
-    else:
-        cal_a, cal_b = 1.0, 0.0
-        pd_valid_final = pd_valid_raw
-        brier_final, ece_final = brier_raw, ece_raw
-
-    beta_0_tilde = cal_a * beta_0 + cal_b
-    betas_tilde = {c: cal_a * betas[c] for c in selected_cols}
-
-    # Quy điểm Scorecard theo PDO (A2)
-    scale_cfg = policy["scale"]
-    A = float(scale_cfg["A"])
-    odds0 = float(scale_cfg["odds0"])
-    PDO = float(scale_cfg["PDO"])
-    factor = PDO / float(np.log(2.0))
-    m = len(selected_cols)
-    base_offset = (A - factor * float(np.log(odds0))) / m
-
-    features_payload: dict[str, Any] = {}
-    for col in selected_cols:
-        info = binning_map[col]
-        b_tilde = betas_tilde[col]
-        # Kiểm tra chiều WoE thực tế trên tập train không thiếu
-        x_non_nan = train_w[col].to_numpy(dtype=float)
-        mask_num = ~np.isnan(x_non_nan)
-        woe_num = X_train_woe_df[col].to_numpy(dtype=float)[mask_num]
-        x_num = x_non_nan[mask_num]
-        if len(x_num) > 1 and np.std(x_num) > 0 and np.std(woe_num) > 0:
-            woe_slope = 1 if float(np.corrcoef(x_num, woe_num)[0, 1]) >= 0 else -1
-        else:
-            woe_slope = 1
-        eff_risk_sign = -1 if (-b_tilde * woe_slope) < 0 else 1
-
-        bins_with_points = []
-        for b in info["bins"]:
-            pts = factor * (b_tilde * float(b["woe"]) + beta_0_tilde / m) + base_offset
-            bins_with_points.append({**b, "points": float(pts)})
-
-        features_payload[col] = {
-            "iv": info["iv"],
-            "splits": info["splits"],
-            "beta_raw_good_bad": betas[col],
-            "beta_tilde_good_bad": b_tilde,
-            "woe_slope": woe_slope,
-            "effective_risk_sign": eff_risk_sign,
-            "bins": bins_with_points,
-        }
-
-    artifact = {
-        "policy_version": policy["meta"]["policy_version"],
-        "scale": {"A": A, "odds0": odds0, "PDO": PDO, "clip": scale_cfg["clip"]},
-        "winsorize_bounds": {c: list(bounds[c]) for c in selected_cols},
-        "selected_features": selected_cols,
-        "calibration": {
-            "method": "platt_affine_good_bad",
-            "a": cal_a,
-            "b": cal_b,
-            "beta_0_raw_good_bad": beta_0,
-            "beta_0_tilde_good_bad": beta_0_tilde,
-        },
-        "cv": {"best_C": best_c, "best_cv_auc": best_cv_auc},
-        "validation_metrics": {
-            "baseline": baseline_metrics,
-            "scorecard_valid_auc": float(roc_auc_score(y_valid, pd_valid_final)),
-            "scorecard_valid_brier_raw": brier_raw,
-            "scorecard_valid_ece_raw": ece_raw,
-            "scorecard_valid_brier": brier_final,
-            "scorecard_valid_ece": ece_final,
-        },
-        "features": features_payload,
-    }
-
-    # Gắn hash phiên bản artifact
-    raw_bytes = json.dumps(artifact, sort_keys=True, ensure_ascii=False).encode("utf-8")
-    artifact["artifact_hash"] = hashlib.sha256(raw_bytes).hexdigest()[:12]
-
-    out_file = Path(output_path)
-    out_file.parent.mkdir(parents=True, exist_ok=True)
-    out_file.write_text(json.dumps(artifact, ensure_ascii=False, indent=2), encoding="utf-8")
-    return artifact
-
-
-def _lookup_bin(val: float, feat_cfg: dict[str, Any]) -> dict[str, Any]:
-    """Tìm bin tương ứng của một giá trị đặc trưng (có xử lý NaN -> bin Missing)."""
-    bins = feat_cfg["bins"]
-    if val is None or np.isnan(val):
-        missing = [b for b in bins if b["is_missing"]]
-        return missing[0] if missing else bins[0]
-
-    num_bins = [b for b in bins if not b["is_missing"]]
-    for b in num_bins:
-        lo_ok = True if b["lo"] is None else (val >= float(b["lo"]))
-        hi_ok = True if b["hi"] is None else (val < float(b["hi"]))
-        if lo_ok and hi_ok:
-            return b
-    return num_bins[-1]
-
-
-def score_from_features(
-    row: dict[str, Any],
-    artifact: dict[str, Any],
-    policy: dict[str, Any] | None = None,
-) -> dict[str, Any]:
-    """Chấm điểm Hụi Score cho một hồ sơ từ dict đặc trưng (hàm thuần)."""
-    cfg = policy if policy is not None else load_policy()
-    selected = artifact["selected_features"]
-    bounds = artifact["winsorize_bounds"]
-    cal = artifact["calibration"]
-
-    feature_points: dict[str, float] = {}
-    loss_points: list[tuple[str, float]] = []
-    logit_good = float(cal["beta_0_tilde_good_bad"])
-    score_raw_exact = 0.0
-
-    for col in selected:
-        raw_val = row.get(col)
-        val = np.nan if (raw_val is None or pd.isna(raw_val)) else float(raw_val)
-        if not np.isnan(val) and col in bounds:
-            lo, hi = float(bounds[col][0]), float(bounds[col][1])
-            val = float(np.clip(val, lo, hi))
-
-        feat_cfg = artifact["features"][col]
-        matched_bin = _lookup_bin(val, feat_cfg)
-        pts = float(matched_bin["points"])
-        max_pts = max(float(b["points"]) for b in feat_cfg["bins"])
-
-        score_raw_exact += pts
-        feature_points[col] = round(pts, 2)
-        loss_points.append((col, max_pts - pts))
-        logit_good += float(feat_cfg["beta_tilde_good_bad"]) * float(matched_bin["woe"])
-
-    pd_12m = float(1.0 / (1.0 + np.exp(np.clip(logit_good, -30.0, 30.0))))
-
-    s_min, s_max = artifact["scale"]["clip"]
-    score_int = int(np.clip(np.round(score_raw_exact), s_min, s_max))
-
-    loss_points.sort(key=lambda item: item[1], reverse=True)
-    reason_codes = [col for col, lp in loss_points[:3] if lp > 0.0]
-
-    thin_cfg = cfg["eligibility"]["thin_file"]
-    tenure = float(row.get("tenure_months", 0))
-    n_periods = int(row.get("n_periods", tenure))
-    is_thin = bool(tenure < float(thin_cfg["tenure_lt"]) or n_periods < int(thin_cfg["periods_lt"]))
-
-    return {
-        "user_id": int(row.get("user_id", 0)),
-        "pd_12m": pd_12m,
-        "score": score_int,
-        "score_raw": score_raw_exact,
-        "thin_file": is_thin,
-        "feature_points": feature_points,
-        "reason_codes": reason_codes,
-    }
-
-
-def load_scorecard(path: str | Path = "artifacts/scorecard.json") -> dict[str, Any]:
-    return json.loads(Path(path).read_text(encoding="utf-8"))
-
-
-def score(
-    uid: int,
-    features_path: str | Path = "data/processed/risk_features.parquet",
-    scorecard_path: str | Path = "artifacts/scorecard.json",
-) -> dict[str, Any]:
-    """Chấm Hụi Score cho user_id từ artifact đã lưu."""
-    artifact = load_scorecard(scorecard_path)
-    df = pd.read_parquet(features_path)
-    row_df = df[df["user_id"] == int(uid)]
-    if row_df.empty:
-        raise ValueError(f"Không tìm thấy user_id={uid}")
-    row = row_df.iloc[0].to_dict()
-    return score_from_features(row, artifact)
-
-
-def explain(
-    uid: int,
-    features_path: str | Path = "data/processed/risk_features.parquet",
-    scorecard_path: str | Path = "artifacts/scorecard.json",
-) -> dict[str, Any]:
-    """Giải thích điểm thành phần, mã lý do tiếng Việt và gợi ý phản thực tế 1 bước."""
-    artifact = load_scorecard(scorecard_path)
-    df = pd.read_parquet(features_path)
-    row_df = df[df["user_id"] == int(uid)]
-    if row_df.empty:
-        raise ValueError(f"Không tìm thấy user_id={uid}")
-    row = row_df.iloc[0].to_dict()
-    res = score_from_features(row, artifact)
-
-    reasons_vi = [
-        {"code": c, "message": REASON_MESSAGES.get(c, c)} for c in res["reason_codes"]
-    ]
-
-    suggestions: list[dict[str, Any]] = []
-    s_min, s_max = artifact["scale"]["clip"]
-    for col, action_text in MUTABLE_FEATURES.items():
-        if col not in artifact["features"]:
-            continue
-        feat_cfg = artifact["features"][col]
-        raw_val = row.get(col)
-        val = np.nan if (raw_val is None or pd.isna(raw_val)) else float(raw_val)
-        if not np.isnan(val) and col in artifact["winsorize_bounds"]:
-            lo, hi = artifact["winsorize_bounds"][col]
-            val = float(np.clip(val, float(lo), float(hi)))
-
-        cur_bin = _lookup_bin(val, feat_cfg)
-        cur_pts = float(cur_bin["points"])
-        better_bins = [
-            b for b in feat_cfg["bins"] if not b["is_missing"] and float(b["points"]) > cur_pts + 0.5
-        ]
-        if not better_bins:
-            continue
-        # Chọn bin tốt kế tiếp gần nhất
-        next_bin = min(better_bins, key=lambda b: float(b["points"]))
-        new_raw = res["score_raw"] - cur_pts + float(next_bin["points"])
-        new_score = int(np.clip(np.round(new_raw), s_min, s_max))
-        delta = new_score - res["score"]
-        if delta > 0:
-            suggestions.append(
-                {
-                    "feature": col,
-                    "action": action_text,
-                    "target_bin": next_bin["label"],
-                    "delta_score": int(delta),
-                }
-            )
-
-    suggestions.sort(key=lambda item: item["delta_score"], reverse=True)
-    return {
-        **res,
-        "reasons_vi": reasons_vi,
-        "improvement_suggestions": suggestions[:3],
-    }
+# ---------------- đánh giá + báo cáo ----------------
+def _ece(y, p, bins=10):
+    q = pd.qcut(p, bins, labels=False, duplicates="drop")
+    d = pd.DataFrame({"y": y, "p": p, "q": q}).groupby("q").agg(y=("y", "mean"), p=("p", "mean"), n=("y", "size"))
+    return float((d["n"] * (d["y"] - d["p"]).abs()).sum() / d["n"].sum()), d
+
+
+def evaluate(card: dict, splits: dict, P: dict[str, Any]) -> dict:
+    res = {}
+    for name, df in splits.items():
+        sc = [score_row(r, card, P) for r in df[FEATURES].to_dict(orient="records")]
+        p = np.array([s["pd_12m"] for s in sc])
+        y = df["default"].to_numpy()
+        auc = roc_auc_score(y, p)
+        fpr_tpr = pd.DataFrame({"p": p, "y": y}).sort_values("p")
+        cb = np.cumsum(fpr_tpr["y"]) / y.sum()
+        cg = np.cumsum(1 - fpr_tpr["y"]) / (len(y) - y.sum())
+        ece, cal = _ece(y, p)
+        res[name] = {"n": int(len(y)), "default_rate": float(y.mean()), "auc": float(auc), "gini": float(2 * auc - 1),
+                     "ks": float(np.max(np.abs(cb - cg))), "brier": float(brier_score_loss(y, p)), "ece": ece,
+                     "scores": np.array([s["score"] for s in sc]), "y": y, "cal": cal}
+    return res
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Huấn luyện Risk Scorecard (Bước 3.1–3.3).")
-    parser.add_argument("--features", type=str, default="data/processed/risk_features.parquet")
-    parser.add_argument("--truth", type=str, default="data/raw/truth.json")
-    parser.add_argument("--output", type=str, default="artifacts/scorecard.json")
-    args = parser.parse_args()
+    P = load_policy()
+    out = train(P)
+    card, splits = out["card"], out["splits"]
+    ev = evaluate(card, splits, P)
+    truth = json.loads((ROOT / "data" / "raw" / "truth.json").read_text(encoding="utf-8"))
 
-    art = train_scorecard(
-        features_path=args.features, truth_path=args.truth, output_path=args.output
-    )
-    vm = art["validation_metrics"]
-    print(
-        f"[3.1–3.3] Đã xuất {args.output} (hash={art['artifact_hash']}, "
-        f"n_features={len(art['selected_features'])}): "
-        f"baseline_valid_AUC={vm['baseline']['valid_auc']:.4f}, "
-        f"scorecard_valid_AUC={vm['scorecard_valid_auc']:.4f}, "
-        f"valid_ECE={vm['scorecard_valid_ece']:.4f}."
-    )
+    (ROOT / "artifacts").mkdir(exist_ok=True)
+    (ROOT / "artifacts" / "scorecard.json").write_text(json.dumps(card, ensure_ascii=False, indent=1), encoding="utf-8")
+    risk = pd.read_parquet(ROOT / "data" / "processed" / "risk_features.parquet")
+    rows = [score_row(r, card, P) for r in risk[FEATURES].to_dict(orient="records")]
+    split_of = {i: n for n, df in splits.items() for i in df.index}
+    us = pd.DataFrame({"user_id": risk["user_id"], "score": [r["score"] for r in rows],
+                       "pd_12m": [r["pd_12m"] for r in rows], "split": [split_of[i] for i in risk.index]})
+    us.to_parquet(ROOT / "artifacts" / "user_scores.parquet", index=False)
+
+    te = ev["test"]
+    bands = [0, 40, 50, 60, 70, 80, 101]
+    lab = ["<40", "40–49", "50–59", "60–69", "70–79", "≥80"]
+    bt = pd.DataFrame({"s": te["scores"], "y": te["y"]}).assign(b=lambda d: pd.cut(d["s"], bands, right=False, labels=lab))
+    band = bt.groupby("b", observed=False).agg(n=("y", "size"), rate=("y", "mean")).reindex(lab)
+    mono = bool(np.all(np.diff(band["rate"].dropna().to_numpy()) <= 0))
+
+    fig = ROOT / "reports" / "figures"
+    fig.mkdir(parents=True, exist_ok=True)
+    charts.bar_chart(fig / "risk_1_default_by_score_band.svg", lab, [0 if np.isnan(v) else float(v) for v in band["rate"]],
+                     "Tỷ lệ vỡ hụi thực tế theo dải Hụi Score (tập test)", f"{te['n']} người chưa dùng khi huấn luyện; điểm cao → vỡ hụi thấp",
+                     "Tỷ lệ vỡ hụi", "Dải điểm", fmt=lambda v: f"{v * 100:.1f}%".replace(".", ","))
+    cal = te["cal"]
+    charts.bar_chart(fig / "risk_2_calibration.svg", [f"{p * 100:.1f}%".replace(".", ",") for p in cal["p"]], list(cal["y"].astype(float)),
+                     "Hiệu chỉnh: tỷ lệ vỡ hụi thực tế theo nhóm PD dự báo (tập test)",
+                     f"10 nhóm theo PD dự báo (nhãn trục x); ECE = {te['ece']:.4f}", "Tỷ lệ thực tế", "PD dự báo trung bình",
+                     fmt=lambda v: f"{v * 100:.1f}%".replace(".", ","))
+    cs, ns = [100_000, 200_000, 500_000, 1_000_000, 2_000_000, 5_000_000], [6, 10, 12, 15, 20, 24]
+
+    def f2(x):
+        return f"{x:.3f}".replace(".", ",")
+
+    now = datetime.datetime.now().strftime("%d/%m/%Y %H:%M")
+    md = [
+        "# Báo cáo mô hình rủi ro — Hụi Score (Thuật toán A)", "",
+        f"- **Sinh lúc:** {now}, chạy thật trên máy {platform.node()} (Python {platform.python_version()}).",
+        f"- **Dữ liệu:** 5.000 người mô phỏng (seed {truth['seed']}); nhãn L8 từ tháng 13–24; đặc trưng từ tháng 1–12.",
+        f"- **Chia tập:** train {ev['train']['n']} / valid {ev['valid']['n']} / test {ev['test']['n']}, phân tầng, seed {SEED}.",
+        "- **Mô hình:** WoE (bin đơn điệu) + Logistic Regression + hiệu chỉnh Platt; thang A = 60, odds0 = 20, PDO = 10.",
+        "- Kết quả trên **dữ liệu mô phỏng có kiểm soát**; pipeline sẵn sàng cho dữ liệu thật.", "",
+        "## 1. Chỉ số", "",
+        "| Tập | n | Tỷ lệ vỡ hụi | AUC | Gini | KS | Brier | ECE |", "|---|---|---|---|---|---|---|---|",
+        *[f"| {k} | {v['n']} | {v['default_rate'] * 100:.1f}% | {f2(v['auc'])} | {f2(v['gini'])} | {f2(v['ks'])} | {v['brier']:.4f} | {v['ece']:.4f} |"
+          for k, v in ev.items()],
+        "", f"Trần AUC của bộ sinh (dùng xác suất thật, không mô hình nào vượt được): **{f2(truth['realized']['auc_ceiling'])}**. "
+            f"Mô hình đạt **{ev['test']['auc'] / truth['realized']['auc_ceiling'] * 100:.0f}%** trần trên tập test.", "",
+        "## 2. Tỷ lệ vỡ hụi theo dải điểm (test)", "",
+        "| Dải | n | Tỷ lệ vỡ hụi |", "|---|---|---|",
+        *[f"| {i} | {int(r.n)} | {'—' if np.isnan(r.rate) else f'{r.rate * 100:.1f}%'} |" for i, r in band.iterrows()],
+        "", f"Giảm đơn điệu theo điểm: **{'có' if mono else 'KHÔNG'}**.", "",
+        "![](figures/risk_1_default_by_score_band.svg)", "", "![](figures/risk_2_calibration.svg)", "",
+        "## 3. Đặc trưng trong scorecard", "",
+        "| Đặc trưng | IV | β (LR) | Hướng dự kiến | Dấu γ thật của bộ sinh |", "|---|---|---|---|---|",
+        *[f"| `{f}` | {f2(card['bins'][f]['iv'])} | {card['beta'][f]:+.3f} | {'+' if EXPECTED_RISK_DIRECTION[f] > 0 else '−'} | "
+          f"{'+' if truth['gamma'][f] > 0 else '−'} |" for f in card["features"]],
+        "", "Đặc trưng bị loại: " + (", ".join(f"`{k}` ({v})" for k, v in card["dropped"].items()) or "không có") + ".",
+        f"Platt: a = {card['platt']['a']:.3f} (> 0), b = {card['platt']['b']:+.3f}.", "",
+        "## 4. Điểm tối thiểu của dây $T_g$ (kỳ 1) theo mức góp × số kỳ (kỳ 1 tháng)", "",
+        "| c \\ N | " + " | ".join(str(n) for n in ns) + " |", "|---" * (len(ns) + 1) + "|",
+        *[f"| {c // 1000:,}k | ".replace(",", ".") + " | ".join(
+            (str(TH.threshold(c, n, 1.0, 1, P)) if TH.can_list(c, n, 1.0, P) else f"{TH.threshold(c, n, 1.0, 1, P)}*") for n in ns) + " |"
+          for c in cs],
+        "", "`*` = không niêm yết được (L7: T_raw > 90). Tham số B0 = 300.000 đ, LGD = 0,6, PD_cap = 0,30 là **tham số giả định**.",
+    ]
+    (ROOT / "reports" / "risk_report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    metrics = {k: {m: v[m] for m in ("n", "default_rate", "auc", "gini", "ks", "brier", "ece")} for k, v in ev.items()}
+    metrics |= {"auc_ceiling": truth["realized"]["auc_ceiling"], "band_monotone": mono,
+                "bands": [{"band": i, "n": int(r["n"]), "rate": None if np.isnan(r["rate"]) else float(r["rate"])} for i, r in band.iterrows()],
+                "generated_at": now, "machine": platform.node()}
+    (ROOT / "artifacts" / "metrics.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps({k: {m: round(v[m], 4) for m in ("auc", "ks", "brier", "ece")} for k, v in ev.items()} |
+                     {"features": card["features"], "dropped": card["dropped"], "band_monotone": mono,
+                      "auc_ceiling": truth["realized"]["auc_ceiling"]}, ensure_ascii=False))
 
 
 if __name__ == "__main__":

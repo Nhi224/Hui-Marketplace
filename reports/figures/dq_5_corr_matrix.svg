@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="668" height="658" viewBox="0 0 668 658" role="img" aria-label="Tương quan hạng (Spearman) giữa 8 đặc trưng rủi ro và nhãn">
+<rect width="668" height="658" fill="#ffffff"/>
+<text x="70" y="24" style="font-family:Segoe UI,Arial,sans-serif;font-size:16px;font-weight:600" fill="#191919">Tương quan hạng (Spearman) giữa 8 đặc trưng rủi ro và nhãn</text>
+<text x="70" y="43" style="font-family:Segoe UI,Arial,sans-serif;font-size:12px" fill="#666666">Tính trên risk_features.parquet; ô trống = cặp thiếu dữ liệu</text>
+<text x="162" y="100" text-anchor="end" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">on_time_rate_s</text>
+<text transform="translate(196,548) rotate(40)" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">on_time_rate_s</text>
+<rect x="171" y="71" width="50" height="50" fill="#c62e2f"><title>on_time_rate_s × on_time_rate_s: +1.00</title></rect>
+<text x="196" y="100" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#ffffff">+1.00</text>
+<rect x="223" y="71" width="50" height="50" fill="#5482bf"><title>on_time_rate_s × max_days_late_12m: -0.72</title></rect>
+<text x="248" y="100" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#ffffff">-0.72</text>
+<rect x="275" y="71" width="50" height="50" fill="#6a91c6"><title>on_time_rate_s × n_missed_12m: -0.62</title></rect>
+<text x="300" y="100" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#ffffff">-0.62</text>
+<rect x="327" y="71" width="50" height="50" fill="#dfa4a4"><title>on_time_rate_s × log_inflow: +0.39</title></rect>
+<text x="352" y="100" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.39</text>
+<rect x="379" y="71" width="50" height="50" fill="#779bca"><title>on_time_rate_s × inflow_cv: -0.56</title></rect>
+<text x="404" y="100" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#ffffff">-0.56</text>
+<rect x="431" y="71" width="50" height="50" fill="#7b9dcb"><title>on_time_rate_s × burden_ratio: -0.54</title></rect>
+<text x="456" y="100" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.54</text>
+<rect x="483" y="71" width="50" height="50" fill="#e0a6a6"><title>on_time_rate_s × buffer_months: +0.38</title></rect>
+<text x="508" y="100" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.38</text>
+<rect x="535" y="71" width="50" height="50" fill="#e5c2c2"><title>on_time_rate_s × tenure_months: +0.23</title></rect>
+<text x="560" y="100" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.23</text>
+<rect x="587" y="71" width="50" height="50" fill="#adc1db"><title>on_time_rate_s × default: -0.30</title></rect>
+<text x="612" y="100" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.30</text>
+<text x="162" y="152" text-anchor="end" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">max_days_late_12m</text>
+<text transform="translate(248,548) rotate(40)" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">max_days_late_12m</text>
+<rect x="171" y="123" width="50" height="50" fill="#5482bf"><title>max_days_late_12m × on_time_rate_s: -0.72</title></rect>
+<text x="196" y="152" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#ffffff">-0.72</text>
+<rect x="223" y="123" width="50" height="50" fill="#c62e2f"><title>max_days_late_12m × max_days_late_12m: +1.00</title></rect>
+<text x="248" y="152" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#ffffff">+1.00</text>
+<rect x="275" y="123" width="50" height="50" fill="#dea1a1"><title>max_days_late_12m × n_missed_12m: +0.41</title></rect>
+<text x="300" y="152" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.41</text>
+<rect x="327" y="123" width="50" height="50" fill="#aabeda"><title>max_days_late_12m × log_inflow: -0.32</title></rect>
+<text x="352" y="152" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.32</text>
+<rect x="379" y="123" width="50" height="50" fill="#db8f8f"><title>max_days_late_12m × inflow_cv: +0.50</title></rect>
+<text x="404" y="152" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.50</text>
+<rect x="431" y="123" width="50" height="50" fill="#dd9b9b"><title>max_days_late_12m × burden_ratio: +0.43</title></rect>
+<text x="456" y="152" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.43</text>
+<rect x="483" y="123" width="50" height="50" fill="#aec1db"><title>max_days_late_12m × buffer_months: -0.30</title></rect>
+<text x="508" y="152" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.30</text>
+<rect x="535" y="123" width="50" height="50" fill="#e8cdcd"><title>max_days_late_12m × tenure_months: +0.18</title></rect>
+<text x="560" y="152" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.18</text>
+<rect x="587" y="123" width="50" height="50" fill="#e5c2c2"><title>max_days_late_12m × default: +0.23</title></rect>
+<text x="612" y="152" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.23</text>
+<text x="162" y="204" text-anchor="end" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">n_missed_12m</text>
+<text transform="translate(300,548) rotate(40)" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">n_missed_12m</text>
+<rect x="171" y="175" width="50" height="50" fill="#6a91c6"><title>n_missed_12m × on_time_rate_s: -0.62</title></rect>
+<text x="196" y="204" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#ffffff">-0.62</text>
+<rect x="223" y="175" width="50" height="50" fill="#dea1a1"><title>n_missed_12m × max_days_late_12m: +0.41</title></rect>
+<text x="248" y="204" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.41</text>
+<rect x="275" y="175" width="50" height="50" fill="#c62e2f"><title>n_missed_12m × n_missed_12m: +1.00</title></rect>
+<text x="300" y="204" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#ffffff">+1.00</text>
+<rect x="327" y="175" width="50" height="50" fill="#a0b7d6"><title>n_missed_12m × log_inflow: -0.37</title></rect>
+<text x="352" y="204" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.37</text>
+<rect x="379" y="175" width="50" height="50" fill="#d98989"><title>n_missed_12m × inflow_cv: +0.53</title></rect>
+<text x="404" y="204" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.53</text>
+<rect x="431" y="175" width="50" height="50" fill="#dc9697"><title>n_missed_12m × burden_ratio: +0.46</title></rect>
+<text x="456" y="204" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.46</text>
+<rect x="483" y="175" width="50" height="50" fill="#a7bcd9"><title>n_missed_12m × buffer_months: -0.33</title></rect>
+<text x="508" y="204" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.33</text>
+<rect x="535" y="175" width="50" height="50" fill="#e9d5d5"><title>n_missed_12m × tenure_months: +0.14</title></rect>
+<text x="560" y="204" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.14</text>
+<rect x="587" y="175" width="50" height="50" fill="#e1aeae"><title>n_missed_12m × default: +0.34</title></rect>
+<text x="612" y="204" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.34</text>
+<text x="162" y="256" text-anchor="end" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">log_inflow</text>
+<text transform="translate(352,548) rotate(40)" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">log_inflow</text>
+<rect x="171" y="227" width="50" height="50" fill="#dfa4a4"><title>log_inflow × on_time_rate_s: +0.39</title></rect>
+<text x="196" y="256" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.39</text>
+<rect x="223" y="227" width="50" height="50" fill="#aabeda"><title>log_inflow × max_days_late_12m: -0.32</title></rect>
+<text x="248" y="256" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.32</text>
+<rect x="275" y="227" width="50" height="50" fill="#a0b7d6"><title>log_inflow × n_missed_12m: -0.37</title></rect>
+<text x="300" y="256" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.37</text>
+<rect x="327" y="227" width="50" height="50" fill="#c62e2f"><title>log_inflow × log_inflow: +1.00</title></rect>
+<text x="352" y="256" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#ffffff">+1.00</text>
+<rect x="379" y="227" width="50" height="50" fill="#83a3cd"><title>log_inflow × inflow_cv: -0.50</title></rect>
+<text x="404" y="256" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.50</text>
+<rect x="431" y="227" width="50" height="50" fill="#88a6cf"><title>log_inflow × burden_ratio: -0.48</title></rect>
+<text x="456" y="256" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.48</text>
+<rect x="483" y="227" width="50" height="50" fill="#e0aaaa"><title>log_inflow × buffer_months: +0.36</title></rect>
+<text x="508" y="256" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.36</text>
+<rect x="535" y="227" width="50" height="50" fill="#efefef"><title>log_inflow × tenure_months: +0.00</title></rect>
+<text x="560" y="256" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.00</text>
+<rect x="587" y="227" width="50" height="50" fill="#bccbdf"><title>log_inflow × default: -0.23</title></rect>
+<text x="612" y="256" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.23</text>
+<text x="162" y="308" text-anchor="end" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">inflow_cv</text>
+<text transform="translate(404,548) rotate(40)" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">inflow_cv</text>
+<rect x="171" y="279" width="50" height="50" fill="#779bca"><title>inflow_cv × on_time_rate_s: -0.56</title></rect>
+<text x="196" y="308" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#ffffff">-0.56</text>
+<rect x="223" y="279" width="50" height="50" fill="#db8f8f"><title>inflow_cv × max_days_late_12m: +0.50</title></rect>
+<text x="248" y="308" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.50</text>
+<rect x="275" y="279" width="50" height="50" fill="#d98989"><title>inflow_cv × n_missed_12m: +0.53</title></rect>
+<text x="300" y="308" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.53</text>
+<rect x="327" y="279" width="50" height="50" fill="#83a3cd"><title>inflow_cv × log_inflow: -0.50</title></rect>
+<text x="352" y="308" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.50</text>
+<rect x="379" y="279" width="50" height="50" fill="#c62e2f"><title>inflow_cv × inflow_cv: +1.00</title></rect>
+<text x="404" y="308" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#ffffff">+1.00</text>
+<rect x="431" y="279" width="50" height="50" fill="#d67879"><title>inflow_cv × burden_ratio: +0.61</title></rect>
+<text x="456" y="308" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#ffffff">+0.61</text>
+<rect x="483" y="279" width="50" height="50" fill="#87a6cf"><title>inflow_cv × buffer_months: -0.48</title></rect>
+<text x="508" y="308" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.48</text>
+<rect x="535" y="279" width="50" height="50" fill="#ebdddd"><title>inflow_cv × tenure_months: +0.09</title></rect>
+<text x="560" y="308" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.09</text>
+<rect x="587" y="279" width="50" height="50" fill="#e3b9b9"><title>inflow_cv × default: +0.28</title></rect>
+<text x="612" y="308" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.28</text>
+<text x="162" y="360" text-anchor="end" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">burden_ratio</text>
+<text transform="translate(456,548) rotate(40)" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">burden_ratio</text>
+<rect x="171" y="331" width="50" height="50" fill="#7b9dcb"><title>burden_ratio × on_time_rate_s: -0.54</title></rect>
+<text x="196" y="360" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.54</text>
+<rect x="223" y="331" width="50" height="50" fill="#dd9b9b"><title>burden_ratio × max_days_late_12m: +0.43</title></rect>
+<text x="248" y="360" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.43</text>
+<rect x="275" y="331" width="50" height="50" fill="#dc9697"><title>burden_ratio × n_missed_12m: +0.46</title></rect>
+<text x="300" y="360" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.46</text>
+<rect x="327" y="331" width="50" height="50" fill="#88a6cf"><title>burden_ratio × log_inflow: -0.48</title></rect>
+<text x="352" y="360" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.48</text>
+<rect x="379" y="331" width="50" height="50" fill="#d67879"><title>burden_ratio × inflow_cv: +0.61</title></rect>
+<text x="404" y="360" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#ffffff">+0.61</text>
+<rect x="431" y="331" width="50" height="50" fill="#c62e2f"><title>burden_ratio × burden_ratio: +1.00</title></rect>
+<text x="456" y="360" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#ffffff">+1.00</text>
+<rect x="483" y="331" width="50" height="50" fill="#87a6cf"><title>burden_ratio × buffer_months: -0.48</title></rect>
+<text x="508" y="360" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.48</text>
+<rect x="535" y="331" width="50" height="50" fill="#ecedee"><title>burden_ratio × tenure_months: -0.02</title></rect>
+<text x="560" y="360" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.02</text>
+<rect x="587" y="331" width="50" height="50" fill="#e3b5b6"><title>burden_ratio × default: +0.30</title></rect>
+<text x="612" y="360" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.30</text>
+<text x="162" y="412" text-anchor="end" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">buffer_months</text>
+<text transform="translate(508,548) rotate(40)" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">buffer_months</text>
+<rect x="171" y="383" width="50" height="50" fill="#e0a6a6"><title>buffer_months × on_time_rate_s: +0.38</title></rect>
+<text x="196" y="412" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.38</text>
+<rect x="223" y="383" width="50" height="50" fill="#aec1db"><title>buffer_months × max_days_late_12m: -0.30</title></rect>
+<text x="248" y="412" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.30</text>
+<rect x="275" y="383" width="50" height="50" fill="#a7bcd9"><title>buffer_months × n_missed_12m: -0.33</title></rect>
+<text x="300" y="412" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.33</text>
+<rect x="327" y="383" width="50" height="50" fill="#e0aaaa"><title>buffer_months × log_inflow: +0.36</title></rect>
+<text x="352" y="412" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.36</text>
+<rect x="379" y="383" width="50" height="50" fill="#87a6cf"><title>buffer_months × inflow_cv: -0.48</title></rect>
+<text x="404" y="412" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.48</text>
+<rect x="431" y="383" width="50" height="50" fill="#87a6cf"><title>buffer_months × burden_ratio: -0.48</title></rect>
+<text x="456" y="412" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.48</text>
+<rect x="483" y="383" width="50" height="50" fill="#c62e2f"><title>buffer_months × buffer_months: +1.00</title></rect>
+<text x="508" y="412" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#ffffff">+1.00</text>
+<rect x="535" y="383" width="50" height="50" fill="#efeeee"><title>buffer_months × tenure_months: +0.00</title></rect>
+<text x="560" y="412" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.00</text>
+<rect x="587" y="383" width="50" height="50" fill="#bfcde0"><title>buffer_months × default: -0.22</title></rect>
+<text x="612" y="412" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.22</text>
+<text x="162" y="464" text-anchor="end" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">tenure_months</text>
+<text transform="translate(560,548) rotate(40)" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">tenure_months</text>
+<rect x="171" y="435" width="50" height="50" fill="#e5c2c2"><title>tenure_months × on_time_rate_s: +0.23</title></rect>
+<text x="196" y="464" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.23</text>
+<rect x="223" y="435" width="50" height="50" fill="#e8cdcd"><title>tenure_months × max_days_late_12m: +0.18</title></rect>
+<text x="248" y="464" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.18</text>
+<rect x="275" y="435" width="50" height="50" fill="#e9d5d5"><title>tenure_months × n_missed_12m: +0.14</title></rect>
+<text x="300" y="464" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.14</text>
+<rect x="327" y="435" width="50" height="50" fill="#efefef"><title>tenure_months × log_inflow: +0.00</title></rect>
+<text x="352" y="464" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.00</text>
+<rect x="379" y="435" width="50" height="50" fill="#ebdddd"><title>tenure_months × inflow_cv: +0.09</title></rect>
+<text x="404" y="464" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.09</text>
+<rect x="431" y="435" width="50" height="50" fill="#ecedee"><title>tenure_months × burden_ratio: -0.02</title></rect>
+<text x="456" y="464" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.02</text>
+<rect x="483" y="435" width="50" height="50" fill="#efeeee"><title>tenure_months × buffer_months: +0.00</title></rect>
+<text x="508" y="464" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.00</text>
+<rect x="535" y="435" width="50" height="50" fill="#c62e2f"><title>tenure_months × tenure_months: +1.00</title></rect>
+<text x="560" y="464" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#ffffff">+1.00</text>
+<rect x="587" y="435" width="50" height="50" fill="#edeeef"><title>tenure_months × default: -0.01</title></rect>
+<text x="612" y="464" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.01</text>
+<text x="162" y="516" text-anchor="end" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">default</text>
+<text transform="translate(612,548) rotate(40)" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">default</text>
+<rect x="171" y="487" width="50" height="50" fill="#adc1db"><title>default × on_time_rate_s: -0.30</title></rect>
+<text x="196" y="516" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.30</text>
+<rect x="223" y="487" width="50" height="50" fill="#e5c2c2"><title>default × max_days_late_12m: +0.23</title></rect>
+<text x="248" y="516" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.23</text>
+<rect x="275" y="487" width="50" height="50" fill="#e1aeae"><title>default × n_missed_12m: +0.34</title></rect>
+<text x="300" y="516" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.34</text>
+<rect x="327" y="487" width="50" height="50" fill="#bccbdf"><title>default × log_inflow: -0.23</title></rect>
+<text x="352" y="516" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.23</text>
+<rect x="379" y="487" width="50" height="50" fill="#e3b9b9"><title>default × inflow_cv: +0.28</title></rect>
+<text x="404" y="516" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.28</text>
+<rect x="431" y="487" width="50" height="50" fill="#e3b5b6"><title>default × burden_ratio: +0.30</title></rect>
+<text x="456" y="516" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">+0.30</text>
+<rect x="483" y="487" width="50" height="50" fill="#bfcde0"><title>default × buffer_months: -0.22</title></rect>
+<text x="508" y="516" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.22</text>
+<rect x="535" y="487" width="50" height="50" fill="#edeeef"><title>default × tenure_months: -0.01</title></rect>
+<text x="560" y="516" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">-0.01</text>
+<rect x="587" y="487" width="50" height="50" fill="#c62e2f"><title>default × default: +1.00</title></rect>
+<text x="612" y="516" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#ffffff">+1.00</text>
+</svg>

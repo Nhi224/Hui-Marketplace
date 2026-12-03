@@ -1,88 +1,123 @@
-# MoMo Hụi Marketplace — Đội 23KDL (`TD26-CR39PQ`)
+# Hụi Marketplace — chấm điểm tin cậy và đặt ngưỡng an toàn cho dây hụi
 
-> **Chủ đề dự thi:** Chống lừa đảo (vỡ hụi, giật hụi) kết hợp Trợ lý AI tài chính.  
-> **Vai trò nền tảng:** MoMo là nền tảng kết nối, chấm điểm rủi ro và gợi ý dây hụi an toàn; **không làm chủ hụi, không giữ tiền hụi, không nộp thay**.
+**Bài dự thi MoMo Techday 2026 · Đội 23KDL (TD26-CR39PQ)** · Chủ đề: chống lừa đảo (vỡ hụi, giật hụi) kết hợp trợ lý AI tài chính.
 
----
+> Một câu: AI **(A)** chấm **Hụi Score** cho từng người và tự đặt **điểm tối thiểu cho từng dây hụi, theo từng kỳ nhận**, rồi **(B)** chỉ đề xuất những dây người dùng đủ điều kiện và chi trả được. Mục tiêu là chặn vỡ hụi **trước khi** tiền rời khỏi ví. Nền tảng không làm chủ hụi, không giữ tiền, không bồi hoàn.
 
-## 1. Kiến trúc & Công nghệ
-
-- **Thuật toán A (`huiscore/`):** Scorecard WoE + Logistic Regression (L2) + Platt Calibration (tính Hụi Score `0–100`, điểm thành phần, mã lý do) + Mô hình ngưỡng tổn thất kỳ vọng ($PD \times EAD \times LGD \le B_0$, quy đổi hazard theo kỳ nhận $T_{g,k}$) + Bộ luật Eligibility 5 tầng (A4).
-- **Thuật toán B (`huirec/`):** Phân khúc nhu cầu K-Means (tách biệt biến rủi ro) + Lọc cứng Eligibility trước + Xếp hạng phù hợp $R(u,g)$ + Đa dạng hóa MMR ($\lambda=0.7$).
-- **Ứng dụng & Hạ tầng (`api/`, `web/`):** FastAPI + Pydantic (đọc artifact tĩnh từ Python), Next.js App Router + Tailwind + shadcn/ui + Recharts.
-- **Một nguồn sự thật:** Toàn bộ tham số chính sách, thang điểm và luật chơi nằm trong [`policy.yaml`](policy.yaml).
+**Dùng thử:** <https://claude.ai/artifact/EMAmoYSTKRwH7HsrJ3dVVV>, hoặc mở `web/index.html` (cần `web/data.js` cạnh bên). Giao diện "Xuân an tâm" dùng sắc hồng MoMo và họa tiết Tết; font Be Vietnam Pro tải từ Google Fonts, khi không có mạng thì dùng font hệ thống. Thêm `#tests` vào cuối link để xem 16 kịch bản kiểm thử chạy trực tiếp.
 
 ---
 
-## 2. Hướng dẫn chạy Pipeline Thuật toán A (`huiscore`)
+## 1. Kết quả chính (chạy thật trên máy nhóm, 03/12/2026, dữ liệu mô phỏng)
 
-```powershell
-# 1. Cài đặt thư viện
+| Hạng mục | Kết quả | Nguồn |
+|---|---|---|
+| Hụi Score — tập test 1.000 người chưa dùng khi huấn luyện | **AUC 0,830** (97% trần lý thuyết 0,854), KS 0,541, Brier 0,062, **ECE 0,013** | `artifacts/metrics.json`, `reports/risk_report.md` |
+| Tỷ lệ vỡ hụi theo dải điểm (test) | 30,9% (< 40) → 13,4% → 4,2% → 5,7% → 1,8% → **0,6%** (≥ 80) | như trên |
+| Chất lượng dữ liệu | **23/23** kiểm tra đạt, 0 lỗi chặn | `reports/data_quality.md` |
+| Ngưỡng dây | 150 dây mô phỏng đều niêm yết được, \(T_g\) 35–84; dây 2tr × 24 kỳ bị chặn (L7) | `huiscore/threshold.py` |
+| Kiểm thử | **144 test đạt** (2 bỏ qua: chỗ giữ engine của API); **16/16 kịch bản E2E**; JS ↔ Python **438/438 ca** | `tests/`, web `#tests` |
+
+## 2. Sản phẩm làm được gì
+
+| Màn hình | Tính năng | Thuật toán / luật |
+|---|---|---|
+| Hụi Score | Điểm 0–100, xác suất vỡ hụi 12 tháng, điểm thành phần cộng đúng bằng điểm, lý do, cách tăng điểm | Scorecard WoE + LR + Platt (A1) |
+| Dây hụi | Điểm tối thiểu từng dây và **từng kỳ nhận**, xét 7 luật, chọn kỳ, đồng ý thỏa thuận, tham gia, sổ hụi | \(T_{g,k}\) (A3), Eligibility D-10, P1 |
+| Đề xuất cho bạn | Chỉ dây đủ điều kiện, xếp theo biên an toàn – gánh nặng – mức đầy, 2 lý do mỗi dây; khu "gần đủ" chỉ ra kỳ muộn vào được ngay | B (bản rút gọn) |
+| Kiểm tra dây hụi của bạn | Phân tích dây **bên ngoài app**: điểm tự khai bằng scorecard thật, ngưỡng theo kỳ, gánh nặng, mức góp an toàn, **6 cờ đỏ** có căn cứ NĐ 19/2019, dây an toàn hơn; không lưu, không gửi đi | A1 + A3 + cờ đỏ |
+| Tạo dây | Chủ hụi nhập mức góp/số kỳ → ngưỡng, kiểm L4 (chủ hụi đủ điểm), L7 (trần niêm yết), P2 (nhắc UBND), gợi ý mức góp | A3 |
+| Về mô hình | Chỉ số mô hình, tỷ lệ vỡ hụi theo dải điểm, cách tính ngưỡng | — |
+| Kịch bản kiểm thử | 16 kịch bản E2E chạy trong trình duyệt, so mong đợi – thực tế | — |
+
+## 3. Cấu trúc repo
+
+```
+Hui-Marketplace/
+├── README.md                 ← file này
+├── PRD.md                    yêu cầu sản phẩm, persona, luật L1–L9 / P1–P4
+├── policy.yaml               MỘT nguồn sự thật cho mọi tham số chính sách
+├── models.py, schema.md      hợp đồng dữ liệu (Pydantic v2) và từ điển dữ liệu
+├── huiscore/                 Thuật toán A
+│   ├── generate_data.py      sinh users, payments, truth.json (Bước 2.1)
+│   ├── features.py           8 đặc trưng rủi ro + nhãn L8
+│   ├── build_features.py     → data/processed/risk_features.parquet (2.4)
+│   ├── quality.py, dq_report.py, charts.py   kiểm tra chất lượng + 6 biểu đồ (2.3)
+│   ├── scorecard.py          WoE + LR + Platt → Hụi Score (Phase 3)
+│   ├── threshold.py          EAD, PD_max, hazard, T_{g,k}, c_max, L7, P2
+│   ├── eligibility_rules.py  7 luật, thứ tự D-10
+│   ├── red_flags.py          6 cờ đỏ của "Kiểm tra dây hụi"
+│   └── export_web.py         → web/data.js (+ ca đối chiếu cho trang tự kiểm)
+├── huirec/                   Thuật toán B: sinh dây/sở thích/tương tác (2.2), đặc trưng (2.5)
+├── api/                      FastAPI 13 endpoint (fixtures), SQLite cho thành viên và sổ hụi
+├── web/                      web app tĩnh: index.html + data.js
+├── data/raw/, data/processed/   dữ liệu mô phỏng (seed 42) và 3 bảng đặc trưng
+├── artifacts/                scorecard.json, metrics.json, user_scores.parquet
+├── reports/                  data_quality.md, risk_report.md, figures/*.svg
+├── docs/
+│   ├── MoMo_Hui_Mathematical_Model.md   mô hình toán bản 2.0 (khớp code; §16 lý do từng quyết định)
+│   ├── feature_dictionary.md
+│   └── EXTENSIONS.md         phạm vi MVP và hướng mở rộng
+└── tests/                    hợp đồng, dữ liệu, scorecard, API, 16 kịch bản E2E
+```
+
+## 4. Cài đặt và chạy lại toàn bộ
+
+Yêu cầu: Python 3.12 (đã chạy trên 3.12.9), Pydantic 2.12.5.
+
+```bash
 pip install -r requirements.txt
-
-# 2. Sinh dữ liệu mô phỏng (5.000 người, 24 tháng) & kiểm tra chất lượng
-python -m huiscore.generate_data
-python -m huiscore.data_quality
-
-# 3. Tính 8 đặc trưng rủi ro (W_obs = [1, 12]) & nhãn vỡ nợ (W_label = [13, 24])
-python -m huiscore.features
-
-# 4. Huấn luyện WoE Scorecard, hiệu chỉnh xác suất & tính ngưỡng dây
-python -m huiscore.scorecard
-python -m huiscore.threshold
-python -m huiscore.calibrate_policy
-
-# 5. Kiểm định trên tập test bị khóa & xuất artifact đóng băng (huiscore-v1)
-python -m huiscore.validate_risk
-pytest -v
+python -m huiscore.generate_data      # 2.1 (đã có sẵn trong data/raw, không bắt buộc chạy lại)
+python -m huirec.generate_data        # 2.2
+python -m huiscore.build_features     # 2.4
+python -m huirec.build_features       # 2.5
+python -m huiscore.dq_report          # 2.3: reports/data_quality.md + 6 biểu đồ + docs/feature_dictionary.md
+python -m huiscore.scorecard          # Phase 3: artifacts/ + reports/risk_report.md
+python -m huiscore.export_web         # web/data.js
+python -m pytest -q                   # toàn bộ kiểm thử
+uvicorn api.main:app --reload         # API (tùy chọn)
 ```
 
-### Đóng gói mã nguồn nộp bài (≤ 100 MB)
-```powershell
-git archive --format=zip --output=momo-hui-23KDL.zip HEAD
-```
+Mở `web/index.html` trong trình duyệt là dùng được ngay. Có thể đưa thư mục `web/` lên GitHub Pages hoặc bất kỳ máy chủ tĩnh nào. Cùng seed **và cùng phiên bản thư viện** thì ra cùng dữ liệu (`data/raw/truth.json › environment`).
 
----
+## 5. Thiết kế mô hình (tóm tắt — chi tiết và lý do: `docs/MoMo_Hui_Mathematical_Model.md` §16)
 
-## 3. Kết quả kiểm định thực nghiệm (`huiscore-v1`, tập test khóa 1.000 hồ sơ)
+- **Hụi Score.** Có 8 đặc trưng từ 12 tháng quan sát: đúng hạn (làm trơn Beta), ngày trễ lớn nhất, số kỳ bỏ, thu nhập (log), độ biến động thu nhập, gánh nặng, đệm thanh khoản, tuổi tài khoản.
+  - Nhãn vỡ hụi lấy từ 12 tháng **sau** đó: bỏ 2 kỳ liên tiếp hoặc trễ quá 60 ngày. Không rò rỉ nhãn.
+  - Chia bin WoE đơn điệu, dùng Logistic Regression rồi hiệu chỉnh Platt.
+  - Thang điểm: A = 60, odds 20:1, PDO = 10, tức +10 điểm ≈ rủi ro giảm một nửa.
+- **Điểm tối thiểu của dây, theo kỳ nhận \(k\).**
+  - Người nhận kỳ \(k\) còn nợ dây \(EAD = c(N-k)\).
+  - Xác suất vỡ hụi chấp nhận được \(PD^{max} = \min(30\%, B_0/(EAD \cdot LGD))\), với \(B_0\) = 300.000 đ và LGD = 0,6.
+  - Quy về 12 tháng bằng hazard, đổi sang điểm rồi kẹp trong [35, 90].
+  - Dây cần trên 90 điểm thì không niêm yết.
+- **Eligibility.** Thứ tự xét: đóng → đã tham gia → đủ người → tối đa 3 dây → gánh nặng sau khi tham gia ≤ 30% → đủ điểm → hồ sơ mỏng cần xem xét. Chặn cứng trước, xem xét mềm sau.
+- **Đề xuất (bản nộp).** Chỉ xếp hạng các dây đã đủ điều kiện:
+  - công thức: \(0{,}5\,\sigma((S-T)/5) + 0{,}3\,(1 - \text{gánh nặng}/30\%) + 0{,}2\,\text{mức đầy}\);
+  - mỗi dây kèm 2 lý do.
 
-| Hạng mục | Chỉ số | Kết quả | Ngưỡng mục tiêu |
-| :--- | :--- | :---: | :---: |
-| Phân biệt | `test_AUC` | **0.9277** | $\ge 0.75$ |
-| Phân biệt | `Gini` / `KS` | **0.8554** / **0.7560** | Báo cáo |
-| Hiệu chỉnh xác suất | `test_ECE` (10 bin) | **0.0215** | $\le 0.03$ |
-| Khớp bản chất | `sign_match` với `truth.json` | **100%** | `100%` |
-| Ổn định qua 3 seed | `max_PSI` (`42, 101, 202`) | **0.0129** | $< 0.10$ |
-| Backtest tổn thất ($B_0 = 100{.}000$ đ) | Tổn thất / chỗ (Không lọc $\rightarrow$ Có lọc) | **405.086 đ $\rightarrow$ 29.117 đ** | $\le B_0$ |
+## 6. Phạm vi MVP và hướng mở rộng
 
----
+Đã rút gọn có chủ đích (chi tiết `docs/EXTENSIONS.md`):
+- K-Means phân khúc;
+- hàm phù hợp \(R(u,g)\) 6 thành phần và tinh chỉnh trọng số theo NDCG;
+- MMR đa dạng hóa;
+- hiệu chỉnh \(B_0\) bằng backtest;
+- giao diện Next.js gọi API.
 
-## 4. Khai báo dữ liệu & Công cụ AI
+Thiết kế đầy đủ đã có trong mô hình toán (§6–8), dữ liệu cho bước này đã có (`choice_truth.json`, `pref_features.parquet`), và API 13 endpoint đã có test.
 
-### 4.1 Nguồn dữ liệu
-- **100% dữ liệu mô phỏng** do nhóm tự sinh bằng mô hình biến ẩn ([`huiscore/generate_data.py`](huiscore/generate_data.py)), tách bạch cửa sổ quan sát (tháng 1–12) và cửa sổ kết quả (tháng 13–24) để chống rò rỉ nhãn.
-- **Không chứa bất kỳ dữ liệu cá nhân thật nào.** Không sử dụng các thuộc tính nhạy cảm (`age`, `gender`, `region`) trong mô hình chấm điểm.
+**Khác biệt đã biết:**
+- 5 hồ sơ demo dùng điểm minh họa trên đúng thang scorecard.
+- Endpoint `/check` của API đang chạy chế độ fixtures. Web app đã chấm điểm tự khai bằng scorecard thật.
 
-### 4.2 Công cụ AI đã sử dụng
-- **Trợ lý lập trình AI:** Hỗ trợ rà soát công thức toán học, viết boilerplate code, sinh unit test (`pytest`, `hypothesis`) và soạn tài liệu kỹ thuật. Mọi công thức, tham số chính sách và kết quả kiểm định đều được nhóm kiểm tra và chạy thực nghiệm lại trên mã nguồn.
+## 7. Dữ liệu, giấy phép và công cụ AI
 
-### 4.3 Thư viện mã nguồn mở & Giấy phép
-| Thư viện | Giấy phép |
-| :--- | :--- |
-| FastAPI, Pydantic, PyYAML, pytest, Next.js, shadcn/ui, Recharts | MIT |
-| NumPy, pandas, SciPy, scikit-learn, Uvicorn | BSD-3-Clause |
-| optbinning | Apache-2.0 |
-| Hypothesis | MPL-2.0 |
-| Matplotlib | PSF-based |
-
----
-
-## 5. Luật chơi hụi & Căn cứ tham khảo
-
-- **Khung nghiệp vụ (L1–L9):** Hụi **không lãi, không hoa hồng** (L1); $N$ người = $N$ kỳ, mỗi người giữ 1 phần (L2); người nhận ở kỳ $k$ còn nghĩa vụ $(N-k)\cdot c$ (L3); chủ hụi nhận kỳ 1 với $S_{o_g} \ge T_{g,1}$ (L4); kiểm soát 5 luật Eligibility (L6); chặn niêm yết nếu $T_g^{raw} > 90$ (L7); định nghĩa vỡ hụi khi `2` kỳ liên tiếp `missed` hoặc trễ `> 60` ngày (L8); MVP chỉ mô phỏng, không giao dịch tiền thật (L9).
-- **Quy định bổ sung (P1–P4):**
-  - **P1:** Thỏa thuận điện tử (`agreement_version`) và sổ hụi điện tử ghi nhận từng kỳ.
-  - **P2:** Cờ nhắc chủ hụi thông báo UBND cấp xã khi bát một kỳ $\ge 100{.}000{.}000$ VNĐ hoặc tổ chức $\ge 2$ dây.
-  - **P3:** Khi thành viên vỡ hụi, chủ hụi nộp thay theo mặc định và ghi nhận trên sổ hụi; MoMo không bồi hoàn.
-  - **P4:** Hiển thị điều khoản rút khỏi dây trong thỏa thuận (không có nút rút trực tiếp trên MVP).
-- **Căn cứ tham khảo:** Nghị định **19/2019/NĐ-CP** về họ, hụi, biêu, phường. *(Lưu ý: Đây là cách nhóm đọc văn bản để thiết kế sản phẩm MVP, **không phải tư vấn pháp lý**).*
+- **100% dữ liệu mô phỏng** do nhóm tự sinh (mô hình biến ẩn, seed 42). **Không có dữ liệu cá nhân thật.** Không dùng tuổi, giới tính, vùng miền trong mô hình.
+- **Căn cứ tham khảo:** Nghị định 19/2019/NĐ-CP về họ, hụi, biêu, phường. Đây là cách nhóm đọc văn bản để thiết kế, **không phải tư vấn pháp lý**. Hụi Score **không phải điểm tín dụng chính thức**.
+- **Thư viện mã nguồn mở:**
+  - FastAPI, Pydantic, PyYAML, pytest: MIT;
+  - NumPy, pandas, scikit-learn, Uvicorn, HTTPX: BSD-3-Clause;
+  - PyArrow: Apache-2.0.
+  - Web app không dùng thư viện ngoài.
+- **Công cụ AI:** trợ lý lập trình (Claude) hỗ trợ rà công thức, viết mã, sinh kiểm thử và soạn tài liệu. Mọi công thức, tham số và kết quả được nhóm kiểm tra và **chạy lại trên máy của nhóm**. Log nằm trong thư mục nhật ký của nhóm.

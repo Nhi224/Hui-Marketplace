@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hụi Marketplace — bản demo dự thi (Đội 23KDL)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap">
+<style>
+/* ===== Giao diện "Xuân an tâm": sắc hồng MoMo + vàng Tết. Chỉ là trình bày — không đổi công thức ===== */
+:root{--pink:#A50064;--pink2:#D82D8B;--pink3:#FBE3F0;--pink4:#FFF6FA;--gold:#F2B705;--gold2:#FFF2C2;--goldink:#7A4E00;
+--ink:#2A1020;--ink2:#6E5563;--line:#F2D7E6;--bg:#FFF8FB;--card:#fff;--acc:var(--pink);--acc2:var(--pink3);
+--ok:#0F7A35;--okbg:#E3F5E9;--warn:#8A5A00;--warnbg:#FFF1CC;--bad:#B3261E;--badbg:#FDE8E6;--r:18px;--sh:0 6px 24px rgba(165,0,100,.08),0 1px 3px rgba(165,0,100,.06)}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 "Be Vietnam Pro","Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);
+background-image:radial-gradient(circle at 12% 30%,rgba(216,45,139,.05) 0 120px,transparent 121px),radial-gradient(circle at 88% 70%,rgba(242,183,5,.07) 0 160px,transparent 161px);background-attachment:fixed}
+a{color:var(--pink)}
+/* --- Băng rôn Tết --- */
+header.tet{position:relative;overflow:hidden;color:#fff;background:linear-gradient(120deg,#7A0049 0%,#A50064 45%,#D82D8B 100%)}
+header.tet::before{content:"";position:absolute;inset:0;opacity:.13;background-image:radial-gradient(circle,#FFE08A 1.2px,transparent 1.6px);background-size:22px 22px}
+header.tet::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:repeating-linear-gradient(90deg,var(--gold) 0 18px,#FFD866 18px 36px)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px;position:relative}
+.top{display:flex;align-items:center;gap:16px;padding:22px 0 8px;flex-wrap:wrap;position:relative;z-index:2}
+.logo{width:52px;height:52px;flex:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+.brand{font-weight:800;font-size:26px;letter-spacing:-.3px;line-height:1.15}
+.brand small{display:block;font-weight:400;font-size:12.5px;opacity:.88;letter-spacing:0;margin-top:3px}
+.persona{margin-left:auto;display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);padding:6px 6px 6px 14px;border-radius:99px;backdrop-filter:blur(4px)}
+.persona .muted{color:#FFE6F2;font-size:13px}
+.persona select{border:0;border-radius:99px;font-weight:600;color:var(--pink);padding:7px 14px;background:#fff}
+.greet{position:relative;z-index:2;display:inline-flex;align-items:center;gap:8px;margin:6px 0 22px;padding:6px 14px;border-radius:99px;background:rgba(255,242,194,.16);border:1px solid rgba(255,216,102,.55);color:#FFF2C2;font-size:13.5px;font-weight:600}
+.greet b{color:#FFD866}
+.branch{position:absolute;right:-10px;top:-6px;width:340px;height:170px;z-index:1;opacity:.95;pointer-events:none}
+.petals{position:absolute;inset:0;pointer-events:none;z-index:1}
+.petals i{position:absolute;top:-14px;width:10px;height:10px;border-radius:10px 0 10px 0;background:#FFC1DE;opacity:.85;animation:fall 9s linear infinite}
+.petals i:nth-child(1){left:8%;animation-delay:0s}.petals i:nth-child(2){left:22%;animation-delay:2.5s;background:#FFE08A}
+.petals i:nth-child(3){left:37%;animation-delay:5s}.petals i:nth-child(4){left:51%;animation-delay:1.2s;background:#fff}
+.petals i:nth-child(5){left:64%;animation-delay:6.4s}.petals i:nth-child(6){left:76%;animation-delay:3.6s;background:#FFE08A}
+.petals i:nth-child(7){left:88%;animation-delay:7.6s}.petals i:nth-child(8){left:30%;animation-delay:8.2s;background:#fff}
+@keyframes fall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(60px,190px) rotate(320deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.petals{display:none}}
+@media (max-width:720px){.branch{width:220px;height:110px;opacity:.5}.brand{font-size:21px}.persona{margin-left:0}}
+/* --- Thanh tab --- */
+.navbar{position:sticky;top:0;z-index:6;background:rgba(255,248,251,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 0;scrollbar-width:none}
+nav button{border:1px solid transparent;background:none;padding:8px 16px;font:inherit;font-size:14px;color:var(--ink2);border-radius:99px;cursor:pointer;white-space:nowrap;transition:.15s}
+nav button:hover{background:var(--pink3);color:var(--pink)}
+nav button.on{background:linear-gradient(135deg,var(--pink),var(--pink2));color:#fff;font-weight:600;box-shadow:0 4px 12px rgba(165,0,100,.25)}
+/* --- Thẻ & chữ --- */
+main{padding:24px 0 70px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;margin-bottom:18px;box-shadow:var(--sh);position:relative}
+main>.card:first-child,main>.grid:first-child>.card{border-top:4px solid var(--pink)}
+h2{font-size:22px;margin:0 0 6px;font-weight:800;color:var(--pink);letter-spacing:-.2px}
+h3{font-size:16px;margin:0 0 10px;font-weight:700;color:var(--ink)}
+h3::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--gold);transform:rotate(45deg);margin:0 10px 2px 2px}
+.muted{color:var(--ink2);font-size:13px}
+.grid{display:grid;gap:18px}.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.big{font-size:56px;font-weight:800;line-height:1;color:var(--pink)}
+.ring{--v:0;width:128px;height:128px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--pink) calc(var(--v)*1%),var(--pink3) 0);position:relative}
+.ring::before{content:"";position:absolute;inset:11px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px var(--gold2)}
+.ring b{position:relative;font-size:44px;font-weight:800;color:var(--pink);line-height:1}
+.ring span{position:absolute;bottom:28px;font-size:11px;color:var(--ink2)}
+.pill{display:inline-block;padding:3px 11px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.ok{background:var(--okbg);color:var(--ok)}.warn{background:var(--warnbg);color:var(--warn)}.bad{background:var(--badbg);color:var(--bad)}.info{background:var(--pink3);color:var(--pink)}
+.bar{height:9px;background:var(--pink3);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink2),var(--pink));border-radius:99px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+td,th{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--pink);font-weight:600;font-size:12.5px;background:var(--pink4);text-transform:uppercase;letter-spacing:.3px}
+tr:first-child th:first-child{border-top-left-radius:10px}tr:first-child th:last-child{border-top-right-radius:10px}
+tr:hover td{background:#FFFAFC}
+ul{padding-left:20px}li{margin:4px 0}li::marker{color:var(--pink2)}
+code{background:var(--pink4);color:var(--pink);padding:1px 6px;border-radius:6px;font-size:13px}
+/* --- Nút & ô nhập --- */
+select,input{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);transition:.15s}
+select:focus,input:focus{outline:none;border-color:var(--pink2);box-shadow:0 0 0 3px rgba(216,45,139,.15)}
+.btn{background:linear-gradient(135deg,var(--pink),var(--pink2));color:#fff;border:0;border-radius:99px;padding:10px 22px;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(165,0,100,.25);transition:.15s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(165,0,100,.32)}
+.btn.ghost{background:#fff;color:var(--pink);border:1.5px solid var(--pink);box-shadow:none;padding:7px 16px}
+.btn.ghost:hover{background:var(--pink4)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--pink);flex:none}
+label.f{display:block;font-size:13px;color:var(--ink2);margin-bottom:12px;font-weight:600}label.f input,label.f select{display:block;width:100%;margin-top:5px;font-weight:400}
+/* --- Thẻ dây hụi: phong bao lì xì --- */
+.gcard{border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 14px;background:#fff;cursor:pointer;position:relative;overflow:hidden;box-shadow:var(--sh);transition:.18s}
+.gcard::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,var(--pink),var(--pink2),var(--gold))}
+.gcard::after{content:"";position:absolute;right:-26px;bottom:-26px;width:80px;height:80px;border-radius:50%;background:radial-gradient(circle,var(--gold2) 0 55%,transparent 56%);opacity:.7}
+.gcard:hover{transform:translateY(-3px);border-color:var(--pink2);box-shadow:0 10px 28px rgba(165,0,100,.16)}
+.gcard>*{position:relative;z-index:1}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.note{border-left:4px solid var(--gold);background:var(--gold2);padding:11px 14px;border-radius:12px;font-size:14px;color:#4A3200}
+.flag{border-left:4px solid var(--bad);background:var(--badbg);padding:10px 14px;border-radius:12px;margin-bottom:9px;font-size:14px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:14px}.kv span{color:var(--ink2)}.kv b{font-weight:600}
+svg text{font-family:inherit}
+/* --- Chân trang --- */
+footer{font-size:12.5px;color:#FFE6F2;text-align:center;padding:26px 18px;background:linear-gradient(120deg,#7A0049,#A50064);border-top:5px solid var(--gold)}
+footer a{color:#FFD866;font-weight:600}footer b{color:#fff}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <symbol id="hoa" viewBox="-12 -12 24 24"><g fill="#FFC1DE" stroke="#F48FBF" stroke-width=".6">
+  <ellipse rx="4.6" ry="6" cy="-5.6"/><ellipse rx="4.6" ry="6" cy="-5.6" transform="rotate(72)"/><ellipse rx="4.6" ry="6" cy="-5.6" transform="rotate(144)"/>
+  <ellipse rx="4.6" ry="6" cy="-5.6" transform="rotate(216)"/><ellipse rx="4.6" ry="6" cy="-5.6" transform="rotate(288)"/></g>
+  <circle r="2.6" fill="#D82D8B"/><g fill="#FFD866"><circle cx="0" cy="-3.6" r=".9"/><circle cx="3.4" cy="-1.1" r=".9"/><circle cx="2.1" cy="2.9" r=".9"/><circle cx="-2.1" cy="2.9" r=".9"/><circle cx="-3.4" cy="-1.1" r=".9"/></g></symbol>
+</defs></svg>
+<header class="tet">
+ <div class="petals" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+ <svg class="branch" viewBox="0 0 340 170" aria-hidden="true">
+  <path d="M340 18 C 280 30 240 60 200 70 S 120 96 70 140" fill="none" stroke="#5A2A1A" stroke-width="5" stroke-linecap="round"/>
+  <path d="M232 60 C 220 90 230 110 214 132 M150 90 C 150 60 130 46 118 30" fill="none" stroke="#5A2A1A" stroke-width="3" stroke-linecap="round"/>
+  <use href="#hoa" x="248" y="34" width="34" height="34"/><use href="#hoa" x="196" y="54" width="28" height="28"/><use href="#hoa" x="150" y="76" width="34" height="34"/>
+  <use href="#hoa" x="100" y="16" width="26" height="26"/><use href="#hoa" x="200" y="118" width="30" height="30"/><use href="#hoa" x="56" y="124" width="30" height="30"/>
+  <use href="#hoa" x="296" y="4" width="24" height="24"/><use href="#hoa" x="104" y="104" width="20" height="20"/>
+  <circle cx="230" cy="40" r="3" fill="#FFD866"/><circle cx="176" cy="98" r="2.5" fill="#fff"/><circle cx="126" cy="60" r="3" fill="#FFD866"/></svg>
+ <div class="wrap">
+  <div class="top">
+   <svg class="logo" viewBox="0 0 52 52" aria-hidden="true"><rect x="8" y="3" width="36" height="46" rx="7" fill="#E0143C"/><path d="M8 10 Q26 26 44 10 V8 a7 7 0 0 0-7-5 H15 a7 7 0 0 0-7 5 Z" fill="#B30F30"/>
+    <circle cx="26" cy="27" r="9" fill="#F2B705"/><circle cx="26" cy="27" r="6.2" fill="none" stroke="#B30F30" stroke-width="1.4"/><text x="26" y="30.5" text-anchor="middle" font-size="9" font-weight="800" fill="#B30F30">H</text>
+    <path d="M14 42 h24" stroke="#F2B705" stroke-width="1.6" stroke-dasharray="2 2.5"/></svg>
+   <div class="brand">Hụi Marketplace <small>Bản demo dự thi · Đội 23KDL · Dữ liệu mô phỏng, không giao dịch tiền thật</small></div>
+   <div class="persona"><span class="muted">Đang xem với hồ sơ</span><select id="who"></select></div>
+  </div>
+  <div class="greet">✿ Xuân an tâm — <b>chọn đúng người, đúng dây</b> trước khi tiền rời khỏi ví</div>
+ </div>
+</header>
+<div class="navbar"><div class="wrap"><nav id="nav"></nav></div></div>
+<main class="wrap" id="app"></main>
+<footer id="foot"></footer>
+<script src="data.js"></script>
+<script>
+"use strict";
+const D = window.HUI_DATA, P = D.policy, CARD = D.scorecard;
+const $ = s => document.querySelector(s);
+const vnd = x => Math.round(x).toLocaleString("vi-VN") + " đ";
+const pct = (x, d = 1) => (x * 100).toFixed(d).replace(".", ",") + "%";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+/* ===== Công thức (bản JS của huiscore; đối chiếu với Python khi tải trang) ===== */
+const FACTOR = P.scale.PDO / Math.LN2;
+function roundHalfUp(x) { /* = Decimal(repr(x)).quantize(1, ROUND_HALF_UP) của Python */
+  if (x < 0) return -roundHalfUp(-x); const s = String(x), i = s.indexOf(".");
+  if (i < 0 || s.includes("e")) return Math.round(x); return Number(s.slice(0, i)) + (Number(s[i + 1]) >= 5 ? 1 : 0); }
+function scoreFromPd(pd) { const e = P.scale.pd_clamp; pd = Math.min(Math.max(pd, e), 1 - e); return P.scale.A + FACTOR * Math.log(((1 - pd) / pd) / P.scale.odds0); }
+function pdFromScore(s) { return 1 / (1 + P.scale.odds0 * Math.exp((s - P.scale.A) / FACTOR)); }
+function scoreInt(raw) { const [lo, hi] = P.scale.clip; return Math.min(hi, Math.max(lo, roundHalfUp(raw))); }
+function thDetail(c, N, p, k) {
+  const T = P.threshold, ead = c * (N - k);
+  const pdL = ead === 0 ? T.PD_cap : Math.min(T.PD_cap, T.B0 / (ead * T.LGD));
+  const h = 1 - Math.pow(1 - pdL, 1 / (N * p)), pd12 = 1 - Math.pow(1 - h, 12);
+  const raw = scoreFromPd(pd12);
+  return {ead, raw, T: Math.min(T.T_max, Math.max(T.T_min, roundHalfUp(raw)))};
+}
+const thr = (c, N, p, k = 1) => thDetail(c, N, p, k).T;
+const canList = (c, N, p) => thDetail(c, N, p, 1).raw <= P.threshold.T_max;
+const curve = (c, N, p) => Array.from({length: N}, (_, i) => thr(c, N, p, i + 1));
+function maxContribution(S, N, p, k = 1) {
+  const T = P.threshold;
+  if (N <= 1 || p <= 0 || !(k >= 1 && k < N) || S < T.T_min) return 0;
+  const pdM = 1 - Math.pow(1 - pdFromScore(Math.min(S, T.T_max)), N * p / 12);
+  if (pdM <= 0 || pdM > T.PD_cap) return 0;
+  return Math.floor(T.B0 / (pdM * T.LGD * (N - k)));
+}
+function burden(inp) { return (inp.inflow == null || inp.inflow <= 0) ? null : (inp.oblig + inp.hui + inp.c / inp.p) / inp.inflow; }
+function isThin(tenure, periods) { const t = P.eligibility.thin_file; return periods == null ? tenure < t.tenure_lt : (tenure < t.tenure_lt || periods < t.payment_periods_lt); }
+function decide(inp) {
+  const E = P.eligibility, slot = inp.slot || 1, tEff = thr(inp.c, inp.N, inp.p, slot), taken = new Set(inp.taken);
+  const late = []; for (let k = 1; k <= inp.N; k++) if (!taken.has(k) && inp.score >= thr(inp.c, inp.N, inp.p, k)) late.push(k);
+  const out = (status, reason = null, gap = null) => ({status, reasons: reason ? [reason] : [], gap, late, tEff, slot, score: inp.score});
+  for (const code of E.rule_order) {
+    if (code === "CLOSED" && inp.gstatus === "closed") return out("NOT_ELIGIBLE", code);
+    if (code === "ALREADY_JOINED" && inp.member) return out("NOT_ELIGIBLE", code);
+    if (code === "FULL" && (inp.gstatus === "full" || taken.size >= inp.N || (inp.slot != null && taken.has(inp.slot)))) return out("NOT_ELIGIBLE", code);
+    if (code === "MAX_GROUPS" && inp.active >= E.max_active_groups) return out("NOT_ELIGIBLE", code);
+    if (code === "AFFORDABILITY") { const r = burden(inp); if (r == null || (E.burden_boundary_inclusive ? r > E.max_burden : r >= E.max_burden)) return out("NOT_ELIGIBLE", code); }
+    if (code === "SCORE_BELOW" && inp.score < tEff) return out("NOT_ELIGIBLE", code, tEff - inp.score);
+    if (code === "THIN_FILE" && isThin(inp.tenure, inp.periods) && tEff > E.thin_file.review_if_T_gt) return out("REVIEW_REQUIRED", code);
+  }
+  return out("ELIGIBLE");
+}
+function binIndex(v, edges) {
+  const n = edges.length - 1; if (v == null || Number.isNaN(v)) return n;
+  for (let k = 0; k < n; k++) { const lo = edges[k] == null ? -Infinity : edges[k], hi = edges[k + 1] == null ? Infinity : edges[k + 1]; if (lo <= v && v < hi) return k; }
+  return n - 1;
+}
+function scoreRow(row) {
+  const share = CARD.base_points / CARD.features.length, parts = {};
+  for (const f of CARD.features) { let v = row[f]; if (v != null && !Number.isNaN(v)) { const [lo, hi] = CARD.clip[f]; v = Math.min(Math.max(v, lo), hi); } parts[f] = share + CARD.bins[f].points[binIndex(v, CARD.bins[f].edges)]; }
+  const raw = Object.values(parts).reduce((a, b) => a + b, 0);
+  return {parts, raw, score: scoreInt(raw), pd: 1 / (1 + P.scale.odds0 * Math.exp((raw - P.scale.A) / CARD.factor))};
+}
+function selfFeatures(me) {
+  const sr = P.check.self_report, pre = P.preprocess, n = sr.assumed_periods, a = pre.on_time_beta.alpha, b = pre.on_time_beta.beta;
+  const late = Math.min(me.n_late_or_missed_bills_12m, n), inc = me.income_month;
+  return {
+    on_time_rate_s: (n - late + a) / (n + a + b), max_days_late_12m: sr.days_late_levels[me.worst_late_level], n_missed_12m: me.n_missed_bills_12m,
+    log_inflow: inc > 0 ? Math.log(inc + 1) : null, inflow_cv: sr.inflow_cv_levels[me.income_stability],
+    burden_ratio: inc > 0 ? Math.min((me.debt_payment_month + me.other_hui_month) / (inc + pre.eps_vnd), pre.burden_ratio_cap) : null,
+    buffer_months: null, tenure_months: me.wallet_months,
+  };
+}
+function redFlags(g, selfScore) {
+  const R = P.rules, cap = P.check.red_flags.max_interest_pct_year, slot = g.slot || 1, tEff = thr(g.c, g.N, g.p, slot), out = [];
+  if (g.interest != null && g.interest > cap) out.push(["Lãi/thưởng hứa hẹn " + g.interest + "%/năm vượt " + cap + "%/năm. Hụi trên ứng dụng là hụi không lãi; lời hứa lãi cao là dấu hiệu rủi ro.", "NĐ 19/2019, Điều 21"]);
+  if (!g.written) out.push(["Không có văn bản thỏa thuận. Hãy đề nghị lập văn bản trước khi góp.", "NĐ 19/2019, Điều 7"]);
+  if (!g.ledger) out.push(["Bạn không được xem sổ hụi, trong khi thành viên có quyền xem sổ ghi các kỳ góp và nhận.", "NĐ 19/2019, Điều 12"]);
+  if (g.N * g.c >= R.notify_pot_vnd || g.orgGroups >= R.notify_organizer_groups_ge) out.push(["Bát một kỳ " + vnd(g.N * g.c) + " hoặc chủ hụi tổ chức " + g.orgGroups + " dây: chủ hụi phải thông báo bằng văn bản cho UBND cấp xã.", "NĐ 19/2019, Điều 14"]);
+  if (!canList(g.c, g.N, g.p)) out.push(["Mức rủi ro của dây vượt trần " + P.threshold.T_max + " điểm: ứng dụng sẽ không cho niêm yết dây này.", "Luật của dự án (L7)"]);
+  if (tEff > selfScore) out.push(["Kỳ " + slot + " đòi tối thiểu " + tEff + " điểm, điểm tham khảo của bạn là " + selfScore + " (thiếu " + (tEff - selfScore) + ").", "Luật của dự án"]);
+  return out;
+}
+
+/* ===== Trạng thái demo (chỉ trong trình duyệt này) ===== */
+const KEY = "hui-demo-v1";
+const initState = () => ({memberships: [{user_id: 1, group_id: 107, slot: 1}]});
+let S = initState();
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.memberships) S = s; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+let tab = "score", uid = 2, openGroup = null;
+const persona = () => D.personas.find(u => u.user_id === uid);
+const G = id => D.groups.find(g => g.group_id === id);
+function memberOf(u) { return S.memberships.filter(m => m.user_id === u); }
+function takenSlots(g) { return [...new Set([...g.taken_slots, ...S.memberships.filter(m => m.group_id === g.group_id && !g.taken_slots.includes(m.slot)).map(m => m.slot)])]; }
+function eligibility(u, g, slot = null) {
+  const ms = memberOf(u.user_id).filter(m => G(m.group_id));
+  return decide({score: u.score, gstatus: g.status, c: g.contribution, N: g.n_slots, p: g.period_m, slot, taken: takenSlots(g),
+    member: u.user_id === g.organizer_id || S.memberships.some(m => m.user_id === u.user_id && m.group_id === g.group_id),
+    active: ms.length, oblig: u.obligations_month, hui: ms.reduce((a, m) => a + G(m.group_id).contribution / G(m.group_id).period_m, 0),
+    inflow: u.inflow_month_avg, c2: 0, tenure: u.tenure_months, periods: u.n_payment_periods});
+}
+const EL = P.eligibility;
+function reasonText(r, u, g, inp) {
+  const code = r.reasons[0];
+  if (!code) return "Đủ điều kiện ở kỳ nhận số " + r.slot + " (ngưỡng " + r.tEff + " điểm).";
+  if (code === "CLOSED") return "Dây hụi đã đóng.";
+  if (code === "ALREADY_JOINED") return u.user_id === g.organizer_id ? "Bạn là chủ hụi của dây này và đã giữ kỳ nhận số 1." : "Bạn đã tham gia dây hụi này.";
+  if (code === "FULL") return "Dây hụi hoặc kỳ nhận này đã đủ người.";
+  if (code === "MAX_GROUPS") return "Bạn đã tham gia tối đa " + EL.max_active_groups + " dây hụi cùng lúc.";
+  if (code === "AFFORDABILITY") return "Tổng nghĩa vụ hằng tháng sau khi tham gia sẽ vượt " + pct(EL.max_burden, 0) + " dòng tiền của bạn.";
+  if (code === "SCORE_BELOW") { const later = r.late.filter(k => k > r.slot); return "Còn thiếu " + r.gap + " điểm để đạt ngưỡng " + r.tEff + "." + (later.length ? " Bạn vẫn vào được nếu chọn nhận từ kỳ " + later[0] + " trở đi." : ""); }
+  return "Hồ sơ mới (dưới " + EL.thin_file.tenure_lt + " tháng) cần xem xét thêm với dây có ngưỡng trên " + EL.thin_file.review_if_T_gt + " điểm.";
+}
+const badge = r => r.status === "ELIGIBLE" ? '<span class="pill ok">Đủ điều kiện</span>' : r.status === "REVIEW_REQUIRED" ? '<span class="pill warn">Cần xem xét</span>' : r.reasons[0] === "SCORE_BELOW" && r.gap <= EL.near_miss_gap ? '<span class="pill warn">Gần đủ · thiếu ' + r.gap + '</span>' : '<span class="pill bad">Chưa đủ điều kiện</span>';
+
+function slotChart(c, N, p, score, taken = []) {
+  const ts = curve(c, N, p), W = Math.max(320, N * 26), H = 170, bw = (W - 40) / N, y = v => 150 - v * 1.4;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Ngưỡng theo kỳ nhận"><line x1="30" x2="${W}" y1="150" y2="150" stroke="#E9C9DA"/>`;
+  ts.forEach((t, i) => {
+    const x = 32 + i * bw, ok = score != null && score >= t && !taken.includes(i + 1), col = taken.includes(i + 1) ? "#E4DDE1" : ok ? "#A50064" : "#F6BCDA";
+    s += `<rect x="${x}" y="${y(t)}" width="${Math.max(4, bw - 4)}" height="${150 - y(t)}" rx="3" fill="${col}"><title>Kỳ ${i + 1}: cần ${t} điểm${taken.includes(i + 1) ? " (đã có người)" : ""}</title></rect>`;
+    if (N <= 24 || i % 2 === 0) s += `<text x="${x + bw / 2 - 2}" y="164" font-size="10" text-anchor="middle" fill="#6E5563">${i + 1}</text>`;
+  });
+  if (score != null) s += `<line x1="30" x2="${W}" y1="${y(score)}" y2="${y(score)}" stroke="#B7791F" stroke-width="2" stroke-dasharray="6 4"/><text x="${W - 4}" y="${y(score) - 5}" font-size="11" font-weight="700" text-anchor="end" fill="#7A4E00">Điểm ${score}</text>`;
+  const lg = `<div class="row muted" style="gap:14px;margin-top:4px;font-size:12px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#A50064"></i> Kỳ bạn đủ điểm</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#F6BCDA"></i> Chưa đủ điểm</span>${taken.length ? '<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#E4DDE1"></i> Đã có người</span>' : ""}${score != null ? '<span><i style="display:inline-block;width:14px;border-top:2px dashed #B7791F;vertical-align:middle"></i> Điểm của bạn</span>' : ""}</div>`;
+  return s + `<text x="0" y="${y(90) + 4}" font-size="10" fill="#6E5563">90</text><text x="0" y="${y(35) + 4}" font-size="10" fill="#6E5563">35</text></svg>` + lg;
+}
+
+/* ===== Các màn hình ===== */
+const TABS = [["score", "Hụi Score"], ["groups", "Dây hụi"], ["rec", "Đề xuất cho bạn"], ["check", "Kiểm tra dây hụi của bạn"], ["create", "Tạo dây"], ["model", "Về mô hình"], ["tests", "Kịch bản kiểm thử"]];
+const V = {};
+V.score = () => {
+  const u = persona(), fb = u.feature_breakdown, disp = largestRemainder(fb.map(f => f.points), u.score);
+  return `<div class="grid g2"><div class="card"><div class="muted">${esc(u.persona_label)}</div><h2>${esc(u.name)}</h2>
+    <div class="row" style="margin:16px 0;gap:20px"><div class="ring" style="--v:${u.score}"><b>${u.score}</b><span>/ 100</span></div><div><div class="muted">Hụi Score / 100</div><div>Xác suất vỡ hụi 12 tháng ước tính: <b>${pct(u.pd_12m)}</b></div>
+    ${u.thin_file ? '<span class="pill warn">Hồ sơ mỏng</span>' : '<span class="pill info">' + esc(u.segment) + '</span>'}</div></div>
+    <div class="note">Hụi Score không phải điểm tín dụng chính thức. Điểm đo khả năng góp đủ và đúng hạn, dùng để so với <b>điểm tối thiểu của từng dây</b>.</div>
+    <h3 style="margin-top:16px">Lý do chính</h3><ul>${u.reason_messages_vi.map(r => "<li>" + esc(r) + "</li>").join("")}</ul>
+    ${u.improvement_tips.length ? "<h3>Cách tăng điểm</h3><ul>" + u.improvement_tips.map(t => `<li>${esc(t.action_vi)} <span class="pill ok">+${t.delta_points}</span></li>`).join("") + "</ul>" : ""}</div>
+    <div class="card"><h3>Điểm thành phần (cộng đúng bằng ${u.score})</h3><table>${fb.map((f, i) => `<tr><td>${esc(f.label_vi)}<div class="muted">${esc(f.value_display)}</div></td>
+    <td style="width:40%"><div class="bar"><i style="width:${Math.max(0, Math.min(100, f.points / f.max_points * 100))}%"></i></div></td><td><b>${disp[i]}</b><span class="muted">/${Math.round(f.max_points)}</span></td></tr>`).join("")}</table>
+    <p class="muted">Hồ sơ demo: điểm minh họa trên đúng thang của scorecard (A = 60, odds 20:1, PDO = 10). Mô hình thật được huấn luyện trên 5.000 hồ sơ mô phỏng — xem tab "Về mô hình".</p></div></div>`;
+};
+function largestRemainder(vals, total) {
+  const fl = vals.map(Math.floor), rest = total - fl.reduce((a, b) => a + b, 0);
+  const order = vals.map((v, i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (let j = 0; j < rest && j < order.length; j++) fl[order[j][1]] += 1;
+  return fl;
+}
+V.groups = () => {
+  const u = persona();
+  if (openGroup) return groupDetail(u, G(openGroup));
+  return `<div class="card"><h2>Dây hụi đang mở</h2><p class="muted">Mỗi dây có <b>điểm tối thiểu</b> tự tính theo mức góp, số kỳ và độ dài kỳ — dây càng lớn và dài, ngưỡng càng cao. Bấm vào dây để xem ngưỡng theo từng kỳ nhận.</p></div>
+  <div class="grid g3">${D.groups.map(g => { const r = eligibility(u, g);
+    return `<div class="gcard" data-g="${g.group_id}"><div class="row"><b>${esc(g.name)}</b><span class="sp"></span>${badge(r)}</div>
+    <div class="kv" style="margin-top:8px"><span>Mức góp</span><b>${vnd(g.contribution)} / kỳ</b><span>Số kỳ</span><b>${g.n_slots} kỳ × ${g.period_m === 0.5 ? "nửa tháng" : "1 tháng"}</b>
+    <span>Bát mỗi kỳ</span><b>${vnd(g.pot)}</b><span>Điểm tối thiểu</span><b>${g.threshold}</b><span>Đã có</span><b>${takenSlots(g).length}/${g.n_slots} người</b></div></div>`; }).join("")}</div>`;
+};
+function groupDetail(u, g) {
+  const r = eligibility(u, g), taken = takenSlots(g), free = Array.from({length: g.n_slots}, (_, i) => i + 1).filter(k => !taken.includes(k));
+  const pick = Number(($("#slot") || {}).value) || (r.late.find(k => k >= 1) || free[0]);
+  return `<div class="card"><button class="btn ghost" id="back">← Danh sách dây</button></div><div class="grid g2"><div class="card"><h2>${esc(g.name)}</h2>
+   <div class="muted">Chủ hụi: ${esc(g.organizer_name)} · ${g.organizer_score} điểm</div>
+   <div class="kv" style="margin:12px 0"><span>Mức góp</span><b>${vnd(g.contribution)} / kỳ</b><span>Bát mỗi kỳ</span><b>${vnd(g.pot)}</b><span>Thời hạn</span><b>${g.duration_m} tháng</b><span>Điểm tối thiểu (kỳ 1)</span><b>${g.threshold}</b></div>
+   <div class="note">Dây này cần tối thiểu <b>${g.threshold}</b> điểm vì người nhận sớm nhất còn nợ dây ${vnd(g.ead)}; nhận càng muộn, nợ còn lại càng ít nên ngưỡng giảm dần.</div>
+   ${g.notify_required ? '<p><span class="pill warn">P2</span> ' + esc(g.notify_reasons.join(" ")) + "</p>" : ""}
+   <h3 style="margin-top:14px">Ngưỡng theo kỳ nhận</h3>${slotChart(g.contribution, g.n_slots, g.period_m, u.score, taken)}
+   <p class="muted">Xanh đậm: kỳ bạn đủ điểm · xám: kỳ đã có người · đường đỏ: điểm của bạn.</p></div>
+   <div class="card"><h3>Kết quả xét điều kiện cho ${esc(u.name)}</h3><p>${badge(r)} ${esc(reasonText(r, u, g))}</p>
+   ${free.length && !r.reasons.some(x => ["CLOSED", "ALREADY_JOINED", "FULL"].includes(x)) ? `<label class="f">Chọn kỳ nhận<select id="slot">${free.map(k => `<option value="${k}" ${k === pick ? "selected" : ""}>Kỳ ${k} · cần ${thr(g.contribution, g.n_slots, g.period_m, k)} điểm</option>`).join("")}</select></label>
+   <label class="row" style="font-size:14px"><input type="checkbox" id="agree"> Tôi đã đọc và đồng ý Thỏa thuận tham gia (${esc(P.agreement_version)}): hụi không lãi, chủ hụi nhận kỳ 1 và nộp thay nếu có người vỡ hụi (P3); MoMo không giữ tiền, không bồi hoàn.</label>
+   <p><button class="btn" id="join">Tham gia</button></p><div id="joinmsg"></div>` : ""}
+   <h3 style="margin-top:14px">Sổ hụi điện tử</h3><table><tr><th>Kỳ</th><th>Thành viên</th></tr>${taken.sort((a, b) => a - b).map(k => { const m = S.memberships.find(x => x.group_id === g.group_id && x.slot === k); return `<tr><td>${k}</td><td>${k === 1 ? esc(g.organizer_name) + " (chủ hụi)" : m ? esc(D.personas.find(p => p.user_id === m.user_id).name) + " (vừa tham gia)" : "Thành viên"}</td></tr>`; }).join("")}</table></div></div>`;
+}
+V.rec = () => {
+  const u = persona(), items = [], near = [];
+  for (const g of D.groups) {
+    if (!g.can_list) continue;
+    const r = eligibility(u, g);
+    if (r.status === "ELIGIBLE") {
+      const ms = memberOf(u.user_id).filter(m => G(m.group_id)), hui = ms.reduce((a, m) => a + G(m.group_id).contribution / G(m.group_id).period_m, 0);
+      const b = (u.obligations_month + hui + g.contribution / g.period_m) / u.inflow_month_avg, margin = u.score - r.tEff;
+      const fit = 0.5 / (1 + Math.exp(-margin / P.recommend.safe_sigmoid_scale)) + 0.3 * Math.max(0, 1 - b / EL.max_burden) + 0.2 * (takenSlots(g).length / g.n_slots);
+      items.push({g, fit, why: ["Biên an toàn: điểm của bạn dư " + margin + " điểm so với ngưỡng " + r.tEff + ".", "Sau khi tham gia, nghĩa vụ hằng tháng chiếm " + pct(b) + " dòng tiền (trần " + pct(EL.max_burden, 0) + ")."]});
+    } else if (r.reasons[0] === "SCORE_BELOW" && r.gap <= EL.near_miss_gap) near.push({g, r});
+  }
+  items.sort((a, b) => b.fit - a.fit || a.g.group_id - b.g.group_id);
+  return `<div class="card"><h2>Dây hụi phù hợp với ${esc(u.name)}</h2><p class="muted">Chỉ đề xuất dây bạn <b>đã đủ điều kiện</b> (lọc Eligibility trước), xếp theo biên an toàn, gánh nặng tài chính và mức đầy của dây. Mỗi dây kèm 2 lý do.</p></div>
+  ${items.length ? items.slice(0, P.recommend.K).map((x, i) => `<div class="card"><div class="row"><b>${i + 1}. ${esc(x.g.name)}</b><span class="sp"></span><span class="pill ok">Phù hợp ${Math.round(x.fit * 100)}%</span></div>
+    <div class="muted">${vnd(x.g.contribution)} × ${x.g.n_slots} kỳ · ngưỡng ${x.g.threshold}</div><ul>${x.why.map(w => "<li>" + esc(w) + "</li>").join("")}</ul><button class="btn ghost" data-open="${x.g.group_id}">Xem dây</button></div>`).join("")
+   : '<div class="card">Chưa có dây nào bạn đủ điều kiện. Xem khu "gần đủ" bên dưới.</div>'}
+  ${near.length ? `<div class="card"><h3>Gần đủ điều kiện</h3>${near.map(x => { const later = x.r.late[0]; return `<p><b>${esc(x.g.name)}</b> — thiếu ${x.r.gap} điểm ở kỳ 1.${later ? " Vào được ngay nếu chọn nhận từ kỳ <b>" + later + "</b> (cần " + thr(x.g.contribution, x.g.n_slots, x.g.period_m, later) + " điểm)." : ""} <button class="btn ghost" data-open="${x.g.group_id}">Xem</button></p>`; }).join("")}</div>` : ""}`;
+};
+V.check = () => `<div class="card"><h2>Kiểm tra dây hụi của bạn</h2><p class="muted">Dành cho dây hụi bạn đang được mời chơi <b>bên ngoài</b> ứng dụng. Thông tin chỉ tính trong trình duyệt này, <b>không lưu và không gửi đi đâu</b>. Hiện chỉ phân tích <b>hụi không lãi</b>.</p></div>
+ <div class="grid g2"><div class="card"><h3>Dây hụi</h3><div class="grid g2">
+  <label class="f">Mức góp mỗi kỳ (đ)<input id="c_c" type="number" value="2000000" min="10000" step="10000"></label>
+  <label class="f">Số kỳ (= số người)<input id="c_N" type="number" value="12" min="2" max="60"></label>
+  <label class="f">Độ dài kỳ<select id="c_p"><option value="1">1 tháng</option><option value="0.5">Nửa tháng</option></select></label>
+  <label class="f">Kỳ bạn sẽ nhận (nếu biết)<input id="c_slot" type="number" value="1" min="1"></label>
+  <label class="f">Loại hụi<select id="c_type"><option value="khong_lai">Hụi không lãi</option><option value="co_lai" disabled>Hụi có lãi (sắp hỗ trợ)</option></select></label>
+  <label class="f">Lãi/thưởng chủ hụi hứa (%/năm, để trống nếu không)<input id="c_int" type="number" value="30"></label>
+  <label class="f">Có văn bản thỏa thuận?<select id="c_wr"><option value="0">Không</option><option value="1">Có</option></select></label>
+  <label class="f">Được xem sổ hụi?<select id="c_led"><option value="1">Có</option><option value="0">Không</option></select></label>
+  <label class="f">Chủ hụi đang tổ chức bao nhiêu dây?<input id="c_org" type="number" value="1" min="1"></label></div>
+  <h3>Về bạn</h3><div class="grid g2">
+  <label class="f">Thu nhập mỗi tháng (đ)<input id="m_inc" type="number" value="15000000"></label>
+  <label class="f">Trả nợ mỗi tháng (đ)<input id="m_debt" type="number" value="2000000"></label>
+  <label class="f">Đang góp hụi khác mỗi tháng (đ)<input id="m_oth" type="number" value="0"></label>
+  <label class="f">Số lần trễ hoặc bỏ thanh toán hóa đơn 12 tháng qua<input id="m_late" type="number" value="1" min="0" max="12"></label>
+  <label class="f">Trong đó số lần bỏ hẳn<input id="m_miss" type="number" value="0" min="0" max="12"></label>
+  <label class="f">Lần trễ nặng nhất<select id="m_worst"><option value="none">Không trễ</option><option value="lt30" selected>Dưới 30 ngày</option><option value="d30_60">30–60 ngày</option><option value="gt60">Trên 60 ngày</option></select></label>
+  <label class="f">Thu nhập<select id="m_stab"><option value="stable">Ổn định</option><option value="medium" selected>Lúc nhiều lúc ít</option><option value="volatile">Rất thất thường</option></select></label>
+  <label class="f">Đã dùng ví điện tử bao nhiêu tháng<input id="m_wal" type="number" value="18" min="0"></label></div>
+  <button class="btn" id="go">Phân tích</button></div><div id="checkout"></div></div>`;
+function runCheck() {
+  const n = id => Number($(id).value), c = n("#c_c"), N = Math.round(n("#c_N")), p = Number($("#c_p").value), slot = Math.min(Math.max(1, Math.round(n("#c_slot")) || 1), N);
+  if (!(c > 0) || !(N >= 2)) { $("#checkout").innerHTML = '<div class="card bad">Mức góp phải > 0 và số kỳ ≥ 2.</div>'; return; }
+  const me = {income_month: n("#m_inc"), debt_payment_month: n("#m_debt"), other_hui_month: n("#m_oth"), n_late_or_missed_bills_12m: n("#m_late"),
+    n_missed_bills_12m: n("#m_miss"), worst_late_level: $("#m_worst").value, n_loans_12m: 0, income_stability: $("#m_stab").value, wallet_months: n("#m_wal")};
+  const sc = scoreRow(selfFeatures(me)), d = thDetail(c, N, p, slot), Tg = thr(c, N, p, 1), gap = d.T > sc.score ? d.T - sc.score : null;
+  const b = me.income_month > 0 ? (me.debt_payment_month + me.other_hui_month + c / p) / me.income_month : null, cmax = maxContribution(sc.score, N, p, 1);
+  const intv = $("#c_int").value === "" ? null : n("#c_int");
+  const flags = redFlags({c, N, p, slot, interest: intv, written: $("#c_wr").value === "1", ledger: $("#c_led").value === "1", orgGroups: n("#c_org")}, sc.score);
+  const thin = me.wallet_months < EL.thin_file.tenure_lt;
+  const safer = D.groups.filter(g => g.can_list && g.status === "open").map(g => { const tk = takenSlots(g), free = Array.from({length: g.n_slots}, (_, i) => i + 1).filter(k => !tk.includes(k)); if (!free.length) return null;
+      const t = thr(g.contribution, g.n_slots, g.period_m, free[0]), bb = me.income_month > 0 ? (me.debt_payment_month + me.other_hui_month + g.contribution / g.period_m) / me.income_month : 9;
+      return (t <= sc.score && bb <= EL.max_burden && !(thin && g.threshold > P.recommend.profile.thin_profile_max_T)) ? {g, slot: free[0], t, bb, m: sc.score - t} : null; })
+    .filter(Boolean).sort((a, b2) => b2.m - a.m || a.g.group_id - b2.g.group_id).slice(0, P.recommend.profile.k);
+  $("#checkout").innerHTML = `<div class="card"><h3>Kết quả</h3><div class="grid g2"><div><div class="muted">${esc(P.check.self_report.label_vi)}</div><div class="big">${sc.score}</div></div>
+   <div class="kv"><span>Điểm tối thiểu kỳ ${slot}</span><b>${d.T} ${gap ? '<span class="pill bad">thiếu ' + gap + "</span>" : '<span class="pill ok">đạt</span>'}</b><span>Điểm tối thiểu kỳ 1</span><b>${Tg}</b>
+   <span>Người nhận kỳ ${slot} còn nợ dây</span><b>${vnd(d.ead)}</b><span>Gánh nặng / thu nhập</span><b>${b == null ? "—" : pct(b)} ${b != null && b > EL.max_burden ? '<span class="pill bad">vượt ' + pct(EL.max_burden, 0) + "</span>" : ""}</b>
+   <span>Mức góp an toàn tối đa (gợi ý)</span><b>${cmax ? vnd(cmax) + " / kỳ" : "—"}</b></div></div>
+   <h3 style="margin-top:14px">Ngưỡng theo kỳ nhận</h3>${slotChart(c, N, p, sc.score)}
+   <h3>Cờ đỏ (${flags.length})</h3>${flags.length ? flags.map(f => `<div class="flag">${esc(f[0])}<div class="muted">Căn cứ: ${esc(f[1])}</div></div>`).join("") : '<p><span class="pill ok">Không phát hiện cờ đỏ</span></p>'}
+   <h3>Dây an toàn hơn trên ứng dụng</h3>${safer.length ? safer.map(x => `<p><b>${esc(x.g.name)}</b> — kỳ trống sớm nhất ${x.slot} cần ${x.t} điểm; nghĩa vụ sau khi tham gia ${pct(x.bb)} thu nhập.</p>`).join("") : '<p class="muted">Chưa có dây phù hợp.</p>'}
+   <p class="muted">Không phải tư vấn pháp lý hay tài chính; điểm không phải điểm tín dụng chính thức. Căn cứ pháp lý tham khảo: Nghị định 19/2019/NĐ-CP.</p></div>`;
+}
+V.create = () => `<div class="card"><h2>Tạo dây hụi (chủ hụi: ${esc(persona().name)}, ${persona().score} điểm)</h2><p class="muted">Ứng dụng tự tính điểm tối thiểu cho dây và kiểm tra luật L4 (chủ hụi nhận kỳ 1 phải đạt ngưỡng), L7 (trần niêm yết), P2 (nhắc thông báo UBND).</p>
+ <div class="grid g3"><label class="f">Mức góp mỗi kỳ (đ)<input id="t_c" type="number" value="5000000" step="100000"></label><label class="f">Số kỳ<input id="t_N" type="number" value="12" min="2" max="60"></label>
+ <label class="f">Độ dài kỳ<select id="t_p"><option value="1">1 tháng</option><option value="0.5">Nửa tháng</option></select></label></div><button class="btn" id="tgo">Tính ngưỡng</button></div><div id="tout"></div>`;
+function runCreate() {
+  const u = persona(), c = Number($("#t_c").value), N = Math.round(Number($("#t_N").value)), p = Number($("#t_p").value);
+  if (!(c > 0) || !(N >= 2)) return;
+  const d = thDetail(c, N, p, 1), listable = d.raw <= P.threshold.T_max, l4 = u.score >= d.T, orgN = D.groups.filter(g => g.organizer_id === u.user_id).length + 1;
+  const notify = c * N >= P.rules.notify_pot_vnd || orgN >= P.rules.notify_organizer_groups_ge, cmax = maxContribution(u.score, N, p, 1);
+  $("#tout").innerHTML = `<div class="card"><div class="kv"><span>Điểm tối thiểu (kỳ 1)</span><b>${d.T}</b><span>Giá trị chưa làm tròn</span><b>${d.raw.toFixed(2).replace(".", ",")}</b><span>Bát mỗi kỳ</span><b>${vnd(c * N)}</b></div>
+   <p>${!listable ? '<span class="pill bad">Không niêm yết được (L7)</span> Ngưỡng vượt trần ' + P.threshold.T_max + '. Hãy giảm mức góp hoặc số kỳ.' : !l4 ? '<span class="pill bad">Chưa đủ điểm làm chủ hụi (L4)</span> Chủ hụi nhận kỳ 1 nên cần ' + d.T + " điểm, bạn có " + u.score + "." : '<span class="pill ok">Niêm yết được</span>'}</p>
+   <p>Mức góp tối đa gợi ý với ${u.score} điểm: <b>${cmax ? vnd(cmax) : "—"}</b> / kỳ <span class="muted">(chỉ là gợi ý, không chặn)</span></p>
+   ${notify ? '<p><span class="pill warn">P2</span> Bát ≥ 100 triệu đồng hoặc bạn tổ chức từ 2 dây: cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14).</p>' : ""}
+   ${slotChart(c, N, p, u.score)}</div>`;
+}
+V.model = () => {
+  const m = D.metrics, t = m.test, f2 = x => x.toFixed(3).replace(".", ",");
+  return `<div class="card"><h2>Về mô hình</h2><p>Hụi Score là <b>scorecard WoE + Logistic Regression</b> có hiệu chỉnh xác suất (Platt), huấn luyện trên <b>5.000 hồ sơ mô phỏng</b> có nhãn vỡ hụi lấy từ 12 tháng <i>sau</i> giai đoạn quan sát (không rò rỉ nhãn). Không dùng tuổi, giới tính, vùng miền.</p>
+   <div class="grid g3"><div><div class="muted">AUC (tập test, ${t.n} người)</div><div class="big" style="font-size:40px">${f2(t.auc)}</div><div class="muted">Trần lý thuyết của dữ liệu: ${f2(m.auc_ceiling)}</div></div>
+   <div><div class="muted">KS</div><div class="big" style="font-size:40px">${f2(t.ks)}</div></div><div><div class="muted">Sai số hiệu chỉnh ECE</div><div class="big" style="font-size:40px">${t.ece.toFixed(4).replace(".", ",")}</div></div></div>
+   <h3 style="margin-top:16px">Tỷ lệ vỡ hụi thực tế theo dải điểm (test)</h3><table><tr><th>Dải điểm</th><th>Số người</th><th>Tỷ lệ vỡ hụi</th></tr>${m.bands.map(b => `<tr><td>${b.band}</td><td>${b.n}</td><td style="width:45%"><div class="row" style="flex-wrap:nowrap"><div class="bar" style="flex:1"><i style="width:${b.rate == null ? 0 : Math.min(100, b.rate / 0.35 * 100)}%"></i></div><b style="min-width:52px;text-align:right">${b.rate == null ? "—" : pct(b.rate)}</b></div></td></tr>`).join("")}</table>
+   <h3 style="margin-top:16px">Điểm tối thiểu của dây</h3><p>Điểm tối thiểu T<sub>g</sub> được tính từ mức tổn thất chấp nhận được mỗi chỗ (B0 = ${vnd(P.threshold.B0)}, LGD = ${P.threshold.LGD}) và số tiền người nhận sớm nhất còn nợ dây: dây càng lớn, càng dài thì ngưỡng càng cao; nhận càng muộn ngưỡng càng thấp. Sàn ${P.threshold.T_min}, trần niêm yết ${P.threshold.T_max}.</p>
+   <p class="muted">Kết quả trên dữ liệu mô phỏng có kiểm soát; pipeline sẵn sàng cho dữ liệu thật. Huấn luyện lúc ${esc(m.generated_at)}.</p>
+   <h3>Kiểm tra nhất quán JS ↔ Python</h3><div id="selftest"></div></div>`;
+};
+
+/* ===== Kịch bản kiểm thử E2E (chạy trên trạng thái tạm, không đụng dữ liệu demo của người xem) ===== */
+function runScenarios() {
+  const keep = S; S = initState();
+  const U = id => D.personas.find(u => u.user_id === id), R = [];
+  const t = (id, name, expect, got) => R.push({id, name, expect: String(expect), got: String(got), ok: String(expect) === String(got)});
+  const el = (u, g, k = null) => eligibility(U(u), G(g), k);
+  const join = (u, g, k) => { const r = el(u, g, k); if (r.status === "ELIGIBLE") S.memberships.push({user_id: u, group_id: g, slot: k}); return r.status === "ELIGIBLE" ? "OK" : r.reasons[0]; };
+  try {
+    let r = el(2, 104); t("E1", "Minh × dây 2tr×12: thiếu điểm ở kỳ 1", "SCORE_BELOW gap 4", r.reasons[0] + " gap " + r.gap);
+    t("E2", "Minh × dây 2tr×12: kỳ trống sớm nhất đủ điểm", "kỳ 4 (T=66)", "kỳ " + r.late[0] + " (T=" + thr(2000000, 12, 1, r.late[0]) + ")");
+    t("E3", "Minh tham gia kỳ 4", "OK", join(2, 104, 4));
+    r = el(3, 104); t("E4", "Hà × dây 2tr: chặn cứng trước xem xét mềm", "SCORE_BELOW gap 9", r.reasons[0] + " gap " + r.gap);
+    t("E5", "Hà (hồ sơ mỏng) × dây 1tr, T=61 > 50", "REVIEW_REQUIRED", el(3, 103).status);
+    t("E6", "Hà × dây 500k, T=50 không > 50", "ELIGIBLE", el(3, 102).status);
+    t("E7", "Tuấn × dây 500k: gánh nặng 32,9% > 30%", "AFFORDABILITY", el(4, 102).reasons[0]);
+    t("E8", "Chị Tư (chủ hụi) × dây của mình", "ALREADY_JOINED", el(5, 104).reasons[0]);
+    t("E9", "Lan tham gia 101, 102 rồi xét 104", "OK,OK,MAX_GROUPS", [join(1, 101, 4), join(1, 102, 8), el(1, 104).reasons[0]].join(","));
+    t("E10", "Ngưỡng dây 2tr × 24 kỳ: không niêm yết (L7)", "T_raw 91,90 → chặn", "T_raw " + thDetail(2000000, 24, 1, 1).raw.toFixed(2).replace(".", ",") + (canList(2000000, 24, 1) ? " → niêm yết" : " → chặn"));
+    t("E11", "Dây 5tr × 20 kỳ nửa tháng: T = 90, niêm yết, nhắc P2 (bát 100tr)", "90,true,true", [thr(5000000, 20, 0.5), canList(5000000, 20, 0.5), 5000000 * 20 >= P.rules.notify_pot_vnd].join(","));
+    t("E12", "Lan (82) làm chủ dây 5tr × 12 kỳ: L4", "cần 84 → chặn", "cần " + thr(5000000, 12, 1) + (U(1).score >= thr(5000000, 12, 1) ? " → được" : " → chặn"));
+    t("E13", "Kỳ cuối EAD = 0 (1tr × 24, kỳ 24)", 40, thr(1000000, 24, 1, 24));
+    const s1 = D.parity.self_report[0].me, sc1 = scoreRow(selfFeatures(s1)).score;
+    const f1 = redFlags({c: 2000000, N: 12, p: 1, slot: 1, interest: 30, written: false, ledger: true, orgGroups: 1}, sc1).map(f => f[1]);
+    t("E14", "Kiểm tra dây: hứa lãi 30%, không văn bản → cờ đỏ", "Điều 21, Điều 7, thiếu điểm kỳ 1", [f1.some(x => x.includes("Điều 21")) ? "Điều 21" : "", f1.some(x => x.includes("Điều 7")) ? "Điều 7" : "", sc1 < 71 ? "thiếu điểm kỳ 1" : ""].join(", "));
+    const s3 = D.parity.self_report[2].me, sc3 = scoreRow(selfFeatures(s3)).score;
+    const f3 = redFlags({c: 2000000, N: 24, p: 1, slot: 1, interest: null, written: true, ledger: false, orgGroups: 2}, sc3).map(f => f[1]);
+    t("E15", "Kiểm tra dây 2tr × 24: không xem sổ, chủ hụi 2 dây, vượt trần", "4 cờ", f3.length + " cờ");
+    const good = {income_month: 30e6, debt_payment_month: 3e6, other_hui_month: 0, n_late_or_missed_bills_12m: 0, n_missed_bills_12m: 0, worst_late_level: "none", income_stability: "stable", wallet_months: 48};
+    const bad = Object.assign({}, good, {income_month: 7e6, n_late_or_missed_bills_12m: 6, n_missed_bills_12m: 3, worst_late_level: "gt60", income_stability: "volatile", wallet_months: 2});
+    const gs = scoreRow(selfFeatures(good)).score, bs = scoreRow(selfFeatures(bad)).score;
+    t("E16", "Scorecard thật: hồ sơ tốt hơn hồ sơ xấu ít nhất 15 điểm (" + gs + " vs " + bs + ")", "true", gs - bs >= 15);
+  } finally { S = keep; }
+  return R;
+}
+V.tests = () => {
+  const R = runScenarios(), ok = R.filter(r => r.ok).length;
+  return `<div class="card"><h2>Kịch bản kiểm thử (${ok}/${R.length} đạt)</h2><p class="muted">16 kịch bản theo PRD và luật D-10, chạy ngay trong trình duyệt trên trạng thái tạm (không thay đổi dữ liệu demo). Bộ Python tương ứng: <code>tests/test_e2e_scenarios.py</code>. Công thức JS khớp Python: ${ST.ok}/${ST.n} ca.</p>
+  <table><tr><th>Mã</th><th>Kịch bản</th><th>Mong đợi</th><th>Thực tế</th><th></th></tr>${R.map(r => `<tr><td>${r.id}</td><td>${esc(r.name)}</td><td>${esc(r.expect)}</td><td>${esc(r.got)}</td><td>${r.ok ? '<span class="pill ok">Đạt</span>' : '<span class="pill bad">Trượt</span>'}</td></tr>`).join("")}</table></div>`;
+};
+/* ===== Tự kiểm khi tải: chạy lại các ca do Python tính ===== */
+function selfTest() {
+  const pr = D.parity; let ok = 0, n = 0; const bad = [];
+  for (const t of pr.threshold) { n++; const d = thDetail(t.c, t.N, t.p, t.k); if (d.T === t.T && Math.abs(d.raw - t.t_raw) < 1e-6 && canList(t.c, t.N, t.p) === t.can_list) ok++; else bad.push(["ngưỡng", t]); }
+  for (const t of pr.cmax) { n++; const v = maxContribution(t.S, t.N, t.p, t.k); if (Math.abs(v - t.cmax) <= 1) ok++; else bad.push(["c_max", t, v]); }
+  for (const t of pr.self_report) { n++; const v = scoreRow(selfFeatures(t.me)).score; if (v === t.score) ok++; else bad.push(["tự khai", t, v]); }
+  for (const t of pr.eligibility) { n++; const u = D.personas.find(x => x.user_id === t.user_id), g = G(t.group_id);
+    const r = decide({score: u.score, gstatus: g.status, c: g.contribution, N: g.n_slots, p: g.period_m, slot: null, taken: g.taken_slots, member: u.user_id === g.organizer_id,
+      active: u.active_groups, oblig: u.obligations_month, hui: u.user_id === 1 ? 500000 : 0, inflow: u.inflow_month_avg, tenure: u.tenure_months, periods: u.n_payment_periods});
+    if (r.status === t.status && (r.reasons[0] || null) === (t.reasons[0] || null) && r.gap === t.gap && r.tEff === t.t_eff) ok++; else bad.push(["eligibility", t, r]); }
+  if (bad.length) console.warn("Lệch so với Python:", bad.slice(0, 10));
+  return {ok, n};
+}
+const ST = selfTest();
+
+/* ===== Điều hướng ===== */
+function render() {
+  $("#nav").innerHTML = TABS.map(([k, l]) => `<button class="${k === tab ? "on" : ""}" data-tab="${k}">${l}</button>`).join("");
+  $("#app").innerHTML = V[tab]();
+  $("#foot").innerHTML = `Bài dự thi MoMo Techday 2026 — Đội 23KDL (TD26-CR39PQ). Bản demo, không phải sản phẩm chính thức; mọi dữ liệu là mô phỏng. Công thức JS khớp Python: <b>${ST.ok}/${ST.n}</b> ca. <a href="#" id="reset">Đặt lại demo</a>`;
+  const st = $("#selftest"); if (st) st.innerHTML = `<span class="pill ${ST.ok === ST.n ? "ok" : "bad"}">${ST.ok}/${ST.n} ca khớp</span> <span class="muted">Ngưỡng, c_max, điểm tự khai và 7 luật Eligibility được chạy lại trong trình duyệt và so với kết quả Python.</span>`;
+  if (tab === "check") $("#go").onclick = runCheck;
+  if (tab === "create") $("#tgo").onclick = runCreate;
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-tab],[data-g],[data-open],#back,#join,#reset"); if (!t) return;
+  if (t.dataset.tab) { tab = t.dataset.tab; openGroup = null; }
+  else if (t.dataset.g || t.dataset.open) { tab = "groups"; openGroup = Number(t.dataset.g || t.dataset.open); }
+  else if (t.id === "back") openGroup = null;
+  else if (t.id === "reset") { e.preventDefault(); S = initState(); save(); }
+  else if (t.id === "join") {
+    const u = persona(), g = G(openGroup), slot = Number($("#slot").value);
+    if (!$("#agree").checked) { $("#joinmsg").innerHTML = '<p class="flag">Bạn cần đồng ý thỏa thuận điện tử trước khi tham gia (Luật P1).</p>'; return; }
+    const r = eligibility(u, g, slot);
+    if (r.status !== "ELIGIBLE") { $("#joinmsg").innerHTML = `<p class="flag">${esc(reasonText(r, u, g))}</p>`; return; }
+    S.memberships.push({user_id: u.user_id, group_id: g.group_id, slot}); save();
+  }
+  render(); window.scrollTo(0, 0);
+});
+{ const h = location.hash.slice(1); if (TABS.some(t => t[0] === h)) tab = h; }
+$("#who").innerHTML = D.personas.map(u => `<option value="${u.user_id}" ${u.user_id === uid ? "selected" : ""}>${esc(u.name)} — ${u.score} điểm</option>`).join("");
+$("#who").onchange = e => { uid = Number(e.target.value); openGroup = null; render(); };
+document.addEventListener("change", e => { if (e.target.id === "slot") { /* giữ lựa chọn */ } });
+render();
+</script>
+</body>
+</html>

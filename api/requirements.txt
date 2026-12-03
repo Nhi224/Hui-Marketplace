@@ -1,0 +1,5 @@
+# Phụ thuộc tối thiểu để CHẠY API (deploy). Bộ đầy đủ để phát triển và kiểm thử: requirements.txt ở gốc repo.
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic==2.12.5
+pyyaml>=6.0.2

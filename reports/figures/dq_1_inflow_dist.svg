@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="400" viewBox="0 0 720 400" role="img" aria-label="Phân phối thu nhập tháng">
+<rect width="720" height="400" fill="#ffffff"/>
+<text x="70" y="24" style="font-family:Segoe UI,Arial,sans-serif;font-size:16px;font-weight:600" fill="#191919">Phân phối thu nhập tháng</text>
+<text x="70" y="43" style="font-family:Segoe UI,Arial,sans-serif;font-size:12px" fill="#666666">4.755 người có thu nhập; 245 người thiếu (không vẽ)</text>
+<line x1="70" x2="700" y1="336.0" y2="336.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="62" y="340.0" text-anchor="end" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#666666">0</text>
+<line x1="70" x2="700" y1="268.5" y2="268.5" stroke="#e7e7e7" stroke-width="1"/>
+<text x="62" y="272.5" text-anchor="end" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#666666">300</text>
+<line x1="70" x2="700" y1="201.0" y2="201.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="62" y="205.0" text-anchor="end" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#666666">600</text>
+<line x1="70" x2="700" y1="133.5" y2="133.5" stroke="#e7e7e7" stroke-width="1"/>
+<text x="62" y="137.5" text-anchor="end" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#666666">900</text>
+<line x1="70" x2="700" y1="66.0" y2="66.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="62" y="70.0" text-anchor="end" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#666666">1.200</text>
+<text transform="translate(16,201) rotate(-90)" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:12px" fill="#666666">Số người</text>
+<path d="M81.0,336 V327.9 Q81.0,323.9 85.0,323.9 H125.0 Q129.0,323.9 129.0,327.9 V336 Z" fill="#257de0"><title>&lt;3: 54</title></path>
+<text x="105.0" y="317.9" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">54</text>
+<text x="105.0" y="352" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#666666">&lt;3</text>
+<path d="M151.0,336 V283.5 Q151.0,279.5 155.0,279.5 H195.0 Q199.0,279.5 199.0,283.5 V336 Z" fill="#257de0"><title>3–5: 251</title></path>
+<text x="175.0" y="273.5" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">251</text>
+<text x="175.0" y="352" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#666666">3–5</text>
+<path d="M221.0,336 V240.1 Q221.0,236.1 225.0,236.1 H265.0 Q269.0,236.1 269.0,240.1 V336 Z" fill="#257de0"><title>5–7: 444</title></path>
+<text x="245.0" y="230.1" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">444</text>
+<text x="245.0" y="352" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#666666">5–7</text>
+<path d="M291.0,336 V156.2 Q291.0,152.2 295.0,152.2 H335.0 Q339.0,152.2 339.0,156.2 V336 Z" fill="#257de0"><title>7–10: 817</title></path>
+<text x="315.0" y="146.2" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">817</text>
+<text x="315.0" y="352" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#666666">7–10</text>
+<path d="M361.0,336 V82.8 Q361.0,78.8 365.0,78.8 H405.0 Q409.0,78.8 409.0,82.8 V336 Z" fill="#257de0"><title>10–15: 1.143</title></path>
+<text x="385.0" y="72.8" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">1.143</text>
+<text x="385.0" y="352" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#666666">10–15</text>
+<path d="M431.0,336 V172.4 Q431.0,168.4 435.0,168.4 H475.0 Q479.0,168.4 479.0,172.4 V336 Z" fill="#257de0"><title>15–20: 745</title></path>
+<text x="455.0" y="162.4" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">745</text>
+<text x="455.0" y="352" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#666666">15–20</text>
+<path d="M501.0,336 V174.8 Q501.0,170.8 505.0,170.8 H545.0 Q549.0,170.8 549.0,174.8 V336 Z" fill="#257de0"><title>20–30: 734</title></path>
+<text x="525.0" y="164.8" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">734</text>
+<text x="525.0" y="352" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#666666">20–30</text>
+<path d="M571.0,336 V248.9 Q571.0,244.9 575.0,244.9 H615.0 Q619.0,244.9 619.0,248.9 V336 Z" fill="#257de0"><title>30–50: 405</title></path>
+<text x="595.0" y="238.9" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">405</text>
+<text x="595.0" y="352" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#666666">30–50</text>
+<path d="M641.0,336 V303.6 Q641.0,299.6 645.0,299.6 H685.0 Q689.0,299.6 689.0,303.6 V336 Z" fill="#257de0"><title>≥50: 162</title></path>
+<text x="665.0" y="293.6" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#191919">162</text>
+<text x="665.0" y="352" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:11px" fill="#666666">≥50</text>
+<text x="385" y="382" text-anchor="middle" style="font-family:Segoe UI,Arial,sans-serif;font-size:12px" fill="#666666">Triệu đồng / tháng</text>
+</svg>

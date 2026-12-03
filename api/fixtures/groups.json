@@ -1,0 +1,299 @@
+[
+  {
+    "group_id": 101,
+    "name": "Hụi Tiết Kiệm Nhỏ 200k",
+    "contribution": 200000,
+    "n_slots": 6,
+    "period_m": 1.0,
+    "duration_m": 6.0,
+    "pot": 1200000,
+    "ead": 1000000,
+    "filled": 3,
+    "status": "open",
+    "organizer_id": 90,
+    "organizer_name": "Cô Ba (Demo)",
+    "organizer_score": 78,
+    "t_raw": 16.2,
+    "threshold": 35,
+    "can_list": true,
+    "notify_required": true,
+    "notify_reasons": [
+      "Chủ hụi đang tổ chức 2 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+    ],
+    "taken_slots": [
+      1,
+      2,
+      3
+    ],
+    "slot_thresholds": [
+      35,
+      35,
+      35,
+      35,
+      35,
+      35
+    ]
+  },
+  {
+    "group_id": 102,
+    "name": "Hụi Tích Lũy 500k · 12 Kỳ",
+    "contribution": 500000,
+    "n_slots": 12,
+    "period_m": 1.0,
+    "duration_m": 12.0,
+    "pot": 6000000,
+    "ead": 5500000,
+    "filled": 7,
+    "status": "open",
+    "organizer_id": 90,
+    "organizer_name": "Cô Ba (Demo)",
+    "organizer_score": 78,
+    "t_raw": 50.0,
+    "threshold": 50,
+    "can_list": true,
+    "notify_required": true,
+    "notify_reasons": [
+      "Chủ hụi đang tổ chức 2 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+    ],
+    "taken_slots": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "slot_thresholds": [
+      50,
+      48,
+      47,
+      45,
+      43,
+      40,
+      37,
+      35,
+      35,
+      35,
+      35,
+      35
+    ]
+  },
+  {
+    "group_id": 103,
+    "name": "Hụi Văn Phòng 1 Triệu · 12 Kỳ",
+    "contribution": 1000000,
+    "n_slots": 12,
+    "period_m": 1.0,
+    "duration_m": 12.0,
+    "pot": 12000000,
+    "ead": 11000000,
+    "filled": 5,
+    "status": "open",
+    "organizer_id": 5,
+    "organizer_name": "Chị Tư",
+    "organizer_score": 91,
+    "t_raw": 60.7,
+    "threshold": 61,
+    "can_list": true,
+    "notify_required": true,
+    "notify_reasons": [
+      "Chủ hụi đang tổ chức 5 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+    ],
+    "taken_slots": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "slot_thresholds": [
+      61,
+      59,
+      58,
+      56,
+      54,
+      51,
+      48,
+      45,
+      40,
+      35,
+      35,
+      35
+    ]
+  },
+  {
+    "group_id": 104,
+    "name": "Hụi Kinh Doanh 2 Triệu · 12 Kỳ (Chị Tư)",
+    "contribution": 2000000,
+    "n_slots": 12,
+    "period_m": 1.0,
+    "duration_m": 12.0,
+    "pot": 24000000,
+    "ead": 22000000,
+    "filled": 3,
+    "status": "open",
+    "organizer_id": 5,
+    "organizer_name": "Chị Tư",
+    "organizer_score": 91,
+    "t_raw": 71.04,
+    "threshold": 71,
+    "can_list": true,
+    "notify_required": true,
+    "notify_reasons": [
+      "Chủ hụi đang tổ chức 5 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+    ],
+    "taken_slots": [
+      1,
+      2,
+      3
+    ],
+    "slot_thresholds": [
+      71,
+      70,
+      68,
+      66,
+      64,
+      62,
+      59,
+      56,
+      51,
+      45,
+      35,
+      35
+    ]
+  },
+  {
+    "group_id": 105,
+    "name": "Hụi Quy Mô Lớn 5 Triệu · 12 Kỳ",
+    "contribution": 5000000,
+    "n_slots": 12,
+    "period_m": 1.0,
+    "duration_m": 12.0,
+    "pot": 60000000,
+    "ead": 55000000,
+    "filled": 4,
+    "status": "open",
+    "organizer_id": 5,
+    "organizer_name": "Chị Tư",
+    "organizer_score": 91,
+    "t_raw": 84.46,
+    "threshold": 84,
+    "can_list": true,
+    "notify_required": true,
+    "notify_reasons": [
+      "Chủ hụi đang tổ chức 5 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+    ],
+    "taken_slots": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "slot_thresholds": [
+      84,
+      83,
+      82,
+      80,
+      78,
+      76,
+      73,
+      70,
+      65,
+      59,
+      48,
+      35
+    ]
+  },
+  {
+    "group_id": 106,
+    "name": "Hụi Bát 100 Triệu · 5 Triệu × 20 Kỳ (Nửa Tháng)",
+    "contribution": 5000000,
+    "n_slots": 20,
+    "period_m": 0.5,
+    "duration_m": 10.0,
+    "pot": 100000000,
+    "ead": 95000000,
+    "filled": 6,
+    "status": "open",
+    "organizer_id": 5,
+    "organizer_name": "Chị Tư",
+    "organizer_score": 91,
+    "t_raw": 89.77,
+    "threshold": 90,
+    "can_list": true,
+    "notify_required": true,
+    "notify_reasons": [
+      "Bát hụi một kỳ đạt 100,000,000 đ (>= 100 triệu): Chủ hụi cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14).",
+      "Chủ hụi đang tổ chức 5 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+    ],
+    "taken_slots": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "slot_thresholds": [
+      90,
+      89,
+      88,
+      87,
+      86,
+      85,
+      84,
+      83,
+      82,
+      80,
+      79,
+      77,
+      75,
+      73,
+      70,
+      67,
+      63,
+      57,
+      46,
+      35
+    ]
+  },
+  {
+    "group_id": 107,
+    "name": "Hụi Gia Đình 500k · 6 Kỳ (Đang chạy, Chị Tư)",
+    "contribution": 500000,
+    "n_slots": 6,
+    "period_m": 1.0,
+    "duration_m": 6.0,
+    "pot": 3000000,
+    "ead": 2500000,
+    "filled": 6,
+    "status": "full",
+    "organizer_id": 5,
+    "organizer_name": "Chị Tư",
+    "organizer_score": 91,
+    "t_raw": 25.08,
+    "threshold": 35,
+    "can_list": true,
+    "notify_required": true,
+    "notify_reasons": [
+      "Chủ hụi đang tổ chức 5 dây hụi (>= 2 dây): Cần thông báo bằng văn bản cho UBND cấp xã (NĐ 19/2019, Điều 14)."
+    ],
+    "taken_slots": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "slot_thresholds": [
+      35,
+      35,
+      35,
+      35,
+      35,
+      35
+    ]
+  }
+]
